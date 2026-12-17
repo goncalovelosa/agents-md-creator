@@ -10,7 +10,7 @@
 #   HumanLayer: under 300 lines is the consensus; their root file is under 60.
 #   Frontier models follow ~150-200 instructions; a harness prompt already uses ~50.
 #   agents.md: no required headings; nested files; symlink AGENT.md -> AGENTS.md.
-#   Builder.io: keep the file small; symlink CLAUDE.md -> AGENTS.md.
+#   Builder.io: keep the file small; point CLAUDE.md at AGENTS.md with a short file.
 #
 # Line budgets (stated once; --help prints the same lines):
 #   default: <=150 lines (warn above 150, error at 300)
@@ -61,10 +61,10 @@ Style sections are warnings. HumanLayer says not to spend the file on
 style rules a linter can enforce.
 
 --audit (also scripts/audit-agents-md.sh) adds warnings for:
-  local markdown links and backtick paths that are not scoped packages,
-  globs, or @/ aliases, and that do not exist
-  npm/pnpm/yarn/bun script names, taken from code spans only, missing from
-  the adjacent package.json (binaries and package-manager subcommands skipped)
+  markdown link targets that do not exist, and backtick paths that contain
+  a slash, whose first segment exists beside the file, and whose target does not
+  npm/pnpm/yarn/bun run <name> missing from package.json scripts; a bare
+  <pm> <name> only when node_modules/.bin exists and lacks that name
   duplicate headings, duplicate bullets, and negated contradictions
   a section over 60 lines (HumanLayer's whole root file is shorter)
 
@@ -258,7 +258,7 @@ for section in "${REQUIRED_SECTIONS[@]}"; do
     if grep -qi "## .*$section" "$AGENTS_FILE"; then
         echo -e "   ${GREEN}✅ $section${NC}"
     else
-        echo -e "   ${RED}❌ Missing: $section${NC}"
+        echo -e "   ${YELLOW}⚠️  Missing: $section${NC}"
         case "$section" in
             "Dev Setup")
                 echo "      Add: ## Dev Setup"
@@ -308,22 +308,22 @@ else
     echo -e "   ${GREEN}✅ No AI vocabulary${NC}"
 fi
 
-# Warn on tool file imports outside code fences. CSS at-rules (@import, @include)
-# and negated mentions ("do not use @path") are not imports. npm scopes are not either.
+# Warn on @file.md imports in prose. Skip fences and inline code.
+# CSS at-rules and the literal token @path are not imports.
 tool_hits=$(awk '
     /^```/ { fence = !fence; next }
     fence { next }
     {
-        low = tolower($0)
-        if (low ~ /do not |don'\''t |dont |never |avoid |not use /) next
-        if ($0 ~ /(^|[^A-Za-z0-9_])@path([^A-Za-z0-9_\/]|$)/) print "at-path"
-        if ($0 ~ /(^|[^A-Za-z0-9_])@[A-Za-z0-9_.\/-]+\.(md|mdx|markdown)([^A-Za-z0-9_]|$)/) print "file-import"
+        line = $0
+        while (match(line, /`[^`]*`/)) {
+            line = substr(line, 1, RSTART - 1) substr(line, RSTART + RLENGTH)
+        }
+        if (line ~ /(^|[^A-Za-z0-9_])@[A-Za-z0-9_.\/-]+\.(md|mdx|markdown)([^A-Za-z0-9_]|$)/) print "file-import"
     }
 ' "$AGENTS_FILE" || true)
 if [ -n "$tool_hits" ]; then
     echo -e "   ${YELLOW}⚠️  Tool file import${NC}"
-    echo "      Found an @path directive or an @file.md import outside a code fence."
-    echo "      CSS @import and @include are ignored. So is a line that says not to use them."
+    echo "      Found an @file.md import outside a code fence and outside inline code."
     echo "      Prefer a standard Markdown link in this file."
     echo "      A CLAUDE.md import such as @AGENTS.md belongs in the tool file, not here."
     add_warning
@@ -360,7 +360,19 @@ for companion_name in CLAUDE.md AGENT.md GEMINI.md; do
         fi
     elif [ -f "$companion" ]; then
         ENTRYPOINTS_FOUND=1
-        if grep -F -q "$FILE_BASE" "$companion"; then
+        shared_lines=$(comm -12 \
+            <(sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//' "$AGENTS_FILE" | awk 'length($0) >= 20' | sort -u) \
+            <(sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//' "$companion" | awk 'length($0) >= 20' | sort -u) \
+            | wc -l | tr -d ' ')
+        shared_lines=${shared_lines:-0}
+        if [ "$shared_lines" -ge 5 ]; then
+            echo -e "   ${YELLOW}⚠️  Entrypoint repeats $FILE_BASE:${NC} $companion_name"
+            echo "      $shared_lines identical lines of 20 or more characters."
+            echo "      A copied file can drift, even when the title names $FILE_BASE."
+            echo "      Keep a short pointer (@$FILE_BASE or a line that names ./$FILE_BASE) or a symlink."
+            echo "      This script does not delete or rewrite $companion_name."
+            add_warning
+        elif grep -F -q "$FILE_BASE" "$companion"; then
             echo -e "   ${GREEN}✅ $companion_name${NC} points at $FILE_BASE"
             echo "      A pointer or import file is valid, including extra tool-specific lines below it."
         else
@@ -388,7 +400,7 @@ fi
 is_pm_builtin() {
     case "$1:$2" in
         npm:install|npm:i|npm:ci|npm:uninstall|npm:remove|npm:rm|npm:update|npm:outdated|npm:ls|npm:list|npm:link|npm:unlink|npm:publish|npm:pack|npm:exec|npm:x|npm:init|npm:config|npm:cache|npm:help|npm:version|npm:root|npm:prefix|npm:bin|npm:docs|npm:doctor|npm:login|npm:logout|npm:whoami|npm:view|npm:search|npm:ping|npm:access|npm:owner|npm:explore|npm:fund|npm:audit|npm:set|npm:get|npm:run|\
-        pnpm:install|pnpm:i|pnpm:add|pnpm:remove|pnpm:rm|pnpm:update|pnpm:up|pnpm:exec|pnpm:dlx|pnpm:init|pnpm:config|pnpm:store|pnpm:fetch|pnpm:import|pnpm:publish|pnpm:pack|pnpm:link|pnpm:unlink|pnpm:setup|pnpm:env|pnpm:root|pnpm:bin|pnpm:docs|pnpm:why|pnpm:list|pnpm:ls|pnpm:outdated|pnpm:rebuild|pnpm:deploy|pnpm:approve|pnpm:prune|pnpm:patch|pnpm:recursive|pnpm:run|pnpm:workspace|pnpm:override|pnpm:overrides|pnpm:dedupe|pnpm:licenses|pnpm:create|pnpm:server|pnpm:catalog|\
+        pnpm:install|pnpm:i|pnpm:add|pnpm:remove|pnpm:rm|pnpm:update|pnpm:up|pnpm:exec|pnpm:dlx|pnpm:init|pnpm:config|pnpm:store|pnpm:fetch|pnpm:import|pnpm:publish|pnpm:pack|pnpm:link|pnpm:unlink|pnpm:setup|pnpm:env|pnpm:root|pnpm:bin|pnpm:docs|pnpm:why|pnpm:list|pnpm:ls|pnpm:outdated|pnpm:rebuild|pnpm:deploy|pnpm:approve|pnpm:prune|pnpm:patch|pnpm:recursive|pnpm:run|pnpm:dedupe|pnpm:licenses|pnpm:create|pnpm:server|pnpm:catalog|\
         yarn:install|yarn:add|yarn:remove|yarn:init|yarn:config|yarn:cache|yarn:exec|yarn:dlx|yarn:npm|yarn:info|yarn:list|yarn:why|yarn:up|yarn:upgrade|yarn:pack|yarn:publish|yarn:link|yarn:unlink|yarn:run|yarn:plugin|yarn:constraints|\
         bun:install|bun:i|bun:add|bun:remove|bun:rm|bun:update|bun:init|bun:link|bun:unlink|bun:pm|bun:x|bun:create|bun:upgrade|bun:test)
             return 0
@@ -399,34 +411,24 @@ is_pm_builtin() {
     esac
 }
 
-is_known_bin() {
-    # Binaries pnpm/npm/yarn run from node_modules/.bin. Not package.json scripts.
+skip_reference() {
     case "$1" in
-        tsc|eslint|prettier|vitest|jest|biome|playwright|cypress|tsx|ts-node|vite|next|webpack|esbuild|swc|babel|prisma|drizzle-kit|stylelint|oxlint|mocha|ava|nodemon|wrangler|expo|turbo|changeset|storybook|knip|rimraf|concurrently|cross-env|husky|lint-staged|commitlint|postcss|tailwindcss|nyc|c8|gh)
-            return 0
-            ;;
-        *)
-            return 1
-            ;;
+        ''|'.'|'..') return 0 ;;
+        @*|*'*'*|*'?'*|*'['*|*']'*|*'$'*|*'<'*|*'>'*|*'{'*|*'}'*|*'|'*) return 0 ;;
+        *' '*) return 0 ;;
+        http:*|https:*|mailto:*|\#*) return 0 ;;
+        '~'*|/*) return 0 ;;
+        *) return 1 ;;
     esac
 }
 
-should_check_path() {
-    case "$1" in
-        ''|'.'|'..') return 1 ;;
-        @*|*'*'*|*'?'*|*'['*|*']'*|*'$'*|*'<'*|*'>'*|*'{'*|*'}'*|*'|'*) return 1 ;;
-        *' '*) return 1 ;;
-        http:*|https:*|mailto:*|\#*) return 1 ;;
-        '~'*|/*) return 1 ;;
-    esac
-    case "$1" in
-        */*|*.md|*.markdown|*.json|*.yml|*.yaml|*.toml|*.sh|*.txt|*.lock)
-            return 0
-            ;;
-        *)
-            return 1
-            ;;
-    esac
+normalize_reference() {
+    local p=$1
+    p=${p%%#*}
+    p=${p%%\?*}
+    p=${p#./}
+    p=$(printf '%s' "$p" | sed -E 's/:[0-9]+(-[0-9]+)?$//')
+    printf '%s\n' "$p"
 }
 
 if [ "$AUDIT" -eq 1 ]; then
@@ -439,34 +441,58 @@ if [ "$AUDIT" -eq 1 ]; then
     # shellcheck disable=SC2064
     trap 'rm -rf "'"$WORK"'" || true' EXIT
 
-    : > "$WORK/paths"
+    : > "$WORK/links"
+    : > "$WORK/ticks"
     links=$(grep -oE '\[[^]]*\]\([^)[:space:]]+\)' "$AGENTS_FILE" || true)
     if [ -n "$links" ]; then
-        printf '%s\n' "$links" | sed -E 's/.*\]\(([^)]+)\).*/\1/' >> "$WORK/paths"
+        printf '%s\n' "$links" | sed -E 's/.*\]\(([^)]+)\).*/\1/' >> "$WORK/links"
     fi
     ticks=$(grep -oE '`[^`]+`' "$AGENTS_FILE" || true)
     if [ -n "$ticks" ]; then
-        printf '%s\n' "$ticks" | sed -E 's/^`//; s/`$//' >> "$WORK/paths"
+        printf '%s\n' "$ticks" | sed -E 's/^`//; s/`$//' >> "$WORK/ticks"
     fi
 
-    if [ -s "$WORK/paths" ]; then
-        sort -u "$WORK/paths" > "$WORK/paths.uniq"
+    report_missing_path() {
+        echo -e "   ${YELLOW}⚠️  Missing path:${NC} $1"
+        echo "      Looked in: $FILE_DIR"
+        echo "      Fix: correct the path if the file moved."
+        add_warning
+    }
+
+    if [ -s "$WORK/links" ]; then
+        sort -u "$WORK/links" > "$WORK/links.uniq"
         while IFS= read -r raw_path || [ -n "$raw_path" ]; do
-            path=${raw_path%%#*}
-            path=${path%%\?*}
-            path=${path#./}
-            if ! should_check_path "$path"; then
+            path=$(normalize_reference "$raw_path")
+            if skip_reference "$path"; then
                 continue
             fi
             if [ -e "$FILE_DIR/$path" ]; then
                 continue
             fi
-            echo -e "   ${YELLOW}⚠️  Missing path:${NC} $path"
-            echo "      Looked in: $FILE_DIR"
-            echo "      Fix: correct the path if the file moved."
-            echo "      Scoped packages, globs, and @/ aliases are not reported."
-            add_warning
-        done < "$WORK/paths.uniq"
+            report_missing_path "$path"
+        done < "$WORK/links.uniq"
+    fi
+
+    if [ -s "$WORK/ticks" ]; then
+        sort -u "$WORK/ticks" > "$WORK/ticks.uniq"
+        while IFS= read -r raw_path || [ -n "$raw_path" ]; do
+            path=$(normalize_reference "$raw_path")
+            if skip_reference "$path"; then
+                continue
+            fi
+            case "$path" in
+                */*) ;;
+                *) continue ;;
+            esac
+            first=${path%%/*}
+            if [ ! -e "$FILE_DIR/$first" ]; then
+                continue
+            fi
+            if [ -e "$FILE_DIR/$path" ]; then
+                continue
+            fi
+            report_missing_path "$path"
+        done < "$WORK/ticks.uniq"
     fi
 
     : > "$WORK/code"
@@ -502,40 +528,70 @@ if [ "$AUDIT" -eq 1 ]; then
             if is_pm_builtin "$pm" "$script_name"; then
                 continue
             fi
-            if is_known_bin "$script_name"; then
-                continue
+            if [ "${2:-}" = "run" ]; then
+                printf 'run %s\n' "$script_name"
+            else
+                printf 'bare %s\n' "$script_name"
             fi
-            printf '%s\n' "$script_name"
         done >> "$WORK/scripts"
     fi
 
     if [ -s "$WORK/scripts" ]; then
         sort -u "$WORK/scripts" > "$WORK/scripts.uniq"
         pkg_json="$FILE_DIR/package.json"
-        if [ ! -f "$pkg_json" ]; then
-            echo -e "   ${YELLOW}⚠️  No package.json next to the file${NC}"
-            echo "      Cannot verify script names:"
-            sed 's/^/        - /' "$WORK/scripts.uniq"
-            echo "      Fix: put package.json beside AGENTS.md, or drop scripts that are not real."
-            add_warning
-        elif ! command -v jq >/dev/null 2>&1; then
-            echo -e "   ${YELLOW}⚠️  jq is not installed${NC}"
-            echo "      Skipped package.json script check. Install jq and re-run --audit."
-            add_warning
-        elif ! jq -e . "$pkg_json" >/dev/null 2>&1; then
-            echo -e "   ${YELLOW}⚠️  package.json is not valid JSON${NC}"
-            echo "      Skipped script check until it parses."
-            add_warning
-        else
-            while IFS= read -r script_name || [ -n "$script_name" ]; do
-                if jq -e --arg s "$script_name" '(.scripts // {} | has($s)) or (.dependencies // {} | has($s)) or (.devDependencies // {} | has($s))' "$pkg_json" >/dev/null; then
-                    continue
-                fi
-                echo -e "   ${YELLOW}⚠️  Script not in package.json:${NC} $script_name"
-                echo "      Fix: add the script, or update AGENTS.md to a script that exists."
-                add_warning
-            done < "$WORK/scripts.uniq"
+        bin_dir="$FILE_DIR/node_modules/.bin"
+        need_jq=0
+        if grep -q '^run ' "$WORK/scripts.uniq"; then
+            need_jq=1
         fi
+        jq_ok=0
+        if [ "$need_jq" -eq 1 ]; then
+            if [ ! -f "$pkg_json" ]; then
+                echo -e "   ${YELLOW}⚠️  No package.json next to the file${NC}"
+                echo "      Cannot verify 'npm|pnpm|yarn|bun run' script names."
+                add_warning
+            elif ! command -v jq >/dev/null 2>&1; then
+                echo -e "   ${YELLOW}⚠️  jq is not installed${NC}"
+                echo "      Skipped package.json script check. Install jq and re-run --audit."
+                add_warning
+            elif ! jq -e . "$pkg_json" >/dev/null 2>&1; then
+                echo -e "   ${YELLOW}⚠️  package.json is not valid JSON${NC}"
+                echo "      Skipped script check until it parses."
+                add_warning
+            else
+                jq_ok=1
+            fi
+        elif [ -f "$pkg_json" ] && command -v jq >/dev/null 2>&1 && jq -e . "$pkg_json" >/dev/null 2>&1; then
+            jq_ok=1
+        fi
+        while IFS= read -r script_line || [ -n "$script_line" ]; do
+            kind=${script_line%% *}
+            script_name=${script_line#* }
+            has_script=0
+            if [ "$jq_ok" -eq 1 ] && jq -e --arg s "$script_name" '(.scripts // {}) | has($s)' "$pkg_json" >/dev/null; then
+                has_script=1
+            fi
+            if [ "$kind" = "run" ]; then
+                if [ "$jq_ok" -eq 1 ] && [ "$has_script" -eq 0 ]; then
+                    echo -e "   ${YELLOW}⚠️  Script not in package.json:${NC} $script_name"
+                    echo "      '$script_name' is used with run, so it has to be a package.json script."
+                    add_warning
+                fi
+                continue
+            fi
+            if [ "$has_script" -eq 1 ]; then
+                continue
+            fi
+            if [ -e "$bin_dir/$script_name" ]; then
+                continue
+            fi
+            if [ -d "$bin_dir" ]; then
+                echo -e "   ${YELLOW}⚠️  Not installed beside the file:${NC} $script_name"
+                echo "      node_modules/.bin exists and has no '$script_name'."
+                echo "      Bare package-manager commands are skipped when node_modules is absent."
+                add_warning
+            fi
+        done < "$WORK/scripts.uniq"
     fi
 
     headings=$(grep -E '^#{1,6}[[:space:]]+' "$AGENTS_FILE" || true)

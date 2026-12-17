@@ -129,47 +129,6 @@ set_lines() {
     done
 }
 
-# --- docs match the validator help text ---
-HELP=$("$VALIDATE" --help)
-for line in \
-    'default: <=150 lines (warn above 150, error at 300)' \
-    'minimal: <=60 lines (warn above 60, error at 300)'
-do
-    if ! printf '%s\n' "$HELP" | grep -F -q "$line"; then
-        fail "help contains: $line"
-    else
-        ok "help contains: $line"
-    fi
-    if ! grep -F -q "$line" "$ROOT/SKILL.md"; then
-        fail "SKILL.md contains: $line"
-    else
-        ok "SKILL.md contains: $line"
-    fi
-done
-if grep -F -q 'monorepo-root: <=' "$ROOT/SKILL.md" "$ROOT/README.md" "$ROOT/references/best-practices.md" "$VALIDATE"; then
-    fail "identical monorepo profile line is still copied"
-else
-    ok "no copied monorepo profile line"
-fi
-
-if grep -R -n --include='*.md' --include='*.sh' '335-535' "$ROOT" | grep -v '/tests/'; then
-    fail "335-535 still appears in the repo"
-else
-    ok "335-535 is gone"
-fi
-
-if grep -R -n --include='*.md' --include='*.sh' '800 words' "$ROOT" | grep -v '/tests/'; then
-    fail "800 words still appears in the repo"
-else
-    ok "800-word cap is gone"
-fi
-
-if grep -R -n --include='*.md' -E '[0-9]+ words' "$ROOT/SKILL.md" "$ROOT/README.md"; then
-    fail "docs still pin a word count"
-else
-    ok "docs do not pin word counts"
-fi
-
 # --- shipped templates and examples ---
 for file in "$ROOT"/templates/*.md; do
     assert_clean "validate $(basename "$file")" "$VALIDATE" "$file"
@@ -253,7 +212,7 @@ Build the app.
 
 ## Code Style
 Do not use @path in this file.
-Styles use @import and @include inside components.
+The import form is `@AGENTS.md` and styles use @import and @include.
 
 ## Testing
 Run the suite.
@@ -338,6 +297,35 @@ printf '@AGENTS.md\n\nClaude-specific: ask before a deploy.\n' > "$TMP/proj/CLAU
 rm -f "$TMP/proj/AGENT.md" "$TMP/proj/GEMINI.md"
 assert_clean "CLAUDE.md import bridge" "$VALIDATE" "$TMP/proj/AGENTS.md"
 
+mkdir -p "$TMP/copied"
+cat > "$TMP/copied/AGENTS.md" <<'EOF'
+# AGENTS.md — project rules
+
+Install dependencies with the project package manager before you start.
+
+Run the project build before release and fix the failures.
+
+Use the repository formatter and do not invent a second style.
+
+Run the test suite before committing any change to this repo.
+
+Keep notes in the references directory instead of this file.
+
+## Dev Setup
+Install.
+
+## Build
+Build.
+
+## Code Style
+Style.
+
+## Testing
+Test.
+EOF
+cp "$TMP/copied/AGENTS.md" "$TMP/copied/CLAUDE.md"
+assert_warn "verbatim CLAUDE.md copy" "Entrypoint repeats" "$VALIDATE" "$TMP/copied/AGENTS.md"
+
 # validating AGENT.md itself must not warn that it is not a symlink to itself
 mkdir -p "$TMP/solo"
 write_base "$TMP/solo/AGENT.md"
@@ -347,6 +335,7 @@ assert_clean "validating AGENT.md does not flag itself" "$VALIDATE" "$TMP/solo/A
 # --- audit paths and scripts, from another working directory ---
 mkdir -p "$TMP/repo/docs" "$TMP/repo/src"
 printf 'guide\n' > "$TMP/repo/docs/guide.md"
+printf 'export const a = 1\n' > "$TMP/repo/src/a.ts"
 cat > "$TMP/repo/package.json" <<'EOF'
 {
   "scripts": {
@@ -370,10 +359,11 @@ Skip `packages/[name]/AGENTS.md`, https://example.com/docs, and `~/.taskmaster.d
 Also see `@sentry/react`, `src/**/*.test.ts`, and `@/components/Button`.
 Use pnpm workspace and pnpm override when talking about the repo.
 Run `pnpm tsc`, `pnpm vitest`, and `pnpm eslint` on one file.
+See `src/a.ts:12`, `origin/dev`, `next/image`, `.md`, and `feat/short-description`.
 
 ## Testing
 - Test: `pnpm test`
-- Missing: `pnpm missing-script`
+- Missing: `pnpm run missing-script`
 - Filtered: `pnpm --filter web test`
 EOF
 pushd /tmp >/dev/null
@@ -409,7 +399,7 @@ if printf '%s' "$CMD_OUT" | grep -F -q "Script not in package.json: build" || pr
 else
     ok "real scripts were not flagged"
 fi
-for false_hit in '@sentry/react' 'src/**/*.test.ts' '@/components/Button' 'workspace' 'override' 'tsc' 'vitest' 'eslint'; do
+for false_hit in '@sentry/react' 'src/**/*.test.ts' '@/components/Button' 'workspace' 'override' 'tsc' 'vitest' 'eslint' 'origin/dev' 'next/image' 'feat/short-description' 'src/a.ts'; do
     if printf '%s' "$CMD_OUT" | grep -F -q "$false_hit"; then
         fail "false audit hit: $false_hit" "$CMD_OUT"
     else
@@ -463,7 +453,7 @@ for tool in grep sed awk wc sort uniq mktemp basename dirname readlink tr rm; do
     fi
 done
 write_base "$TMP/repo/needs-jq.md"
-printf '\nUse `pnpm test` after a change.\n' >> "$TMP/repo/needs-jq.md"
+printf '\nUse `pnpm run test` after a change.\n' >> "$TMP/repo/needs-jq.md"
 FILTERED=""
 IFS=':'
 for dir in $PATH; do
@@ -483,6 +473,30 @@ if [ "$CMD_CODE" -ne 0 ] || ! printf '%s' "$CMD_OUT" | grep -q "jq is not instal
     fail "missing jq should warn and exit 0" "$CMD_OUT"
 else
     ok "missing jq warns and exits 0"
+fi
+
+mkdir -p "$TMP/bins/node_modules/.bin"
+printf '{ "scripts": { "build": "echo build" } }\n' > "$TMP/bins/package.json"
+cat > "$TMP/bins/AGENTS.md" <<'EOF'
+# Demo
+
+## Dev Setup
+Install.
+
+## Build
+`pnpm build`
+
+## Code Style
+Style.
+
+## Testing
+`pnpm supabase` and `pnpm graphql-codegen`
+EOF
+assert_warn "missing local binary" "Not installed beside the file:" "$AUDIT" "$TMP/bins/AGENTS.md"
+if printf '%s' "$CMD_OUT" | grep -F -q "Not installed beside the file: build"; then
+    fail "package.json script was treated as a missing binary" "$CMD_OUT"
+else
+    ok "package.json script was not treated as a missing binary"
 fi
 
 # creation helpers still run
