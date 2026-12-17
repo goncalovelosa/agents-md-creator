@@ -156,13 +156,19 @@ After (AGENTS.md):
        detailed-guide.md (from CLAUDE.md)
      ```
 
-4. **Single source of truth:** `AGENTS.md` is canonical. If a tool still opens `CLAUDE.md`, replace that file with a symlink after any unique rules are merged. Do not keep a second copy.
+4. **Single source of truth:** `AGENTS.md` is canonical. If a tool still opens `CLAUDE.md`, point that file at `AGENTS.md` after any unique rules are merged. Do not keep a second copy of the rules.
 
-   ```bash
-   ln -sfn AGENTS.md CLAUDE.md
+   Builder.io's main suggestion is a short pointer, not a symlink (the article does not show `ln`):
+
+   ```markdown
+   # CLAUDE.md
+
+   Strictly follow the rules in ./AGENTS.md
    ```
 
-   [Builder.io](https://www.builder.io/blog/agents-md) shows this symlink. The [agents.md](https://agents.md/) FAQ uses the same pattern for `AGENT.md`: `ln -s AGENTS.md AGENT.md`.
+   Claude Code can import the file and keep tool-specific lines below: `@AGENTS.md`.
+
+   A symlink is optional. The [agents.md](https://agents.md/) FAQ uses one for the older filename: `ln -s AGENTS.md AGENT.md`.
 
 **Example:**
 
@@ -282,12 +288,16 @@ cat .cursorrules CLAUDE.md .windsurfrules copilot-instructions.md > combined.txt
 
 **Step 6: Remove duplicate copies**
 
-Delete format-specific files after their unique rules are in `AGENTS.md`. Keep tool entrypoints as symlinks so they cannot drift.
+Delete format-specific files after their unique rules are in `AGENTS.md`. Point tool entrypoints at `AGENTS.md` so they cannot drift.
 
 ```bash
 rm .cursorrules .windsurfrules copilot-instructions.md
+```
+
+Then make `CLAUDE.md` a pointer (see above) or, if you prefer a symlink:
+
+```bash
 ln -sfn AGENTS.md CLAUDE.md
-ln -sfn AGENTS.md AGENT.md
 ```
 
 ## Testing Migration
@@ -367,7 +377,7 @@ rm -rf .backup
 - [ ] Validate AGENTS.md (<300 lines)
 - [ ] Test with target agents
 - [ ] Backup old files
-- [ ] Replace tool entrypoints with symlinks to AGENTS.md (`CLAUDE.md`, `AGENT.md`)
+- [ ] Point CLAUDE.md and AGENT.md at AGENTS.md (pointer file or symlink)
 - [ ] Commit migration
 
 ## Post-Migration

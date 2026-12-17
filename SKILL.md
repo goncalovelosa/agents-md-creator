@@ -5,7 +5,7 @@ description: |
   (1) Creating AGENTS.md for new projects, (2) Surgically updating an existing
   AGENTS.md when commands, paths, or conventions change, (3) Auditing drift
   (stale commands, missing paths, duplicate or contradictory rules, bloated
-  sections), (4) Checking that CLAUDE.md, AGENT.md, or GEMINI.md is a symlink
+  sections), (4) Checking that CLAUDE.md, AGENT.md, or GEMINI.md points at AGENTS.md
   to AGENTS.md, (5) Setting up context for Claude Code/Codex/Cursor/Aider,
   (6) Migrating from .cursorrules or CLAUDE.md. Detects project structure,
   generates files with progressive disclosure, and validates against the
@@ -63,22 +63,19 @@ Generate → Validate → Fix → Validate → Repeat until ✅
 
 ## Templates
 
-| Template | Profile | Clean lines | Best For |
-|----------|---------|------------|----------|
-| `minimal.md` | `minimal` | <=60 | Small projects, quick setup |
-| `standard.md` | `standard` | <=150 | Most projects |
-| `monorepo-root.md` | `monorepo-root` | <=150 | Multi-package root (map, not a second manual) |
-| `monorepo-package.md` | `monorepo-package` | <=150 | Package-specific |
+| Template | Clean lines | Best For |
+|----------|-------------|----------|
+| `minimal.md` | <=60 (`--profile minimal`) | Small projects, quick setup |
+| `standard.md` | <=150 (default) | Most projects |
+| `monorepo-root.md` | <=150 (default) | Multi-package root |
+| `monorepo-package.md` | <=150 (default) | Package-specific |
 
-Line budgets (same strings the validator prints):
+Two budgets, also printed by `scripts/validate-agents-md.sh --help`:
 
+- `default: <=150 lines (warn above 150, error at 300)`
 - `minimal: <=60 lines (warn above 60, error at 300)`
-- `standard: <=150 lines (warn above 150, error at 300)`
-- `monorepo-root: <=150 lines (warn above 150, error at 300)`
-- `monorepo-package: <=150 lines (warn above 150, error at 300)`
-- `auto: <=150 lines (warn above 150, error at 300)`
 
-Monorepo profiles share the universal 150/300 budget. [agents.md](https://agents.md/) uses nested files so the root stays a map; it does not ask for a larger root. There is no word target. Do not pad.
+[agents.md](https://agents.md/) uses a nested file per package. That does not need a third line budget. There is no word target. Do not pad.
 
 **Selection guide:**
 - Single project with <10 files → `minimal.md`
@@ -119,14 +116,14 @@ Interactive prompts for customization:
 
 ### validate-agents-md.sh
 
-Validates against the cited line limits and this skill's required sections:
+Validates against the cited line limits:
 - ✅ Lines (`wc -l`). Words are printed and not scored
-- ✅ Instruction-like lines (bullets and numbered steps) against a budget of 150
-- ✅ Required sections (Dev Setup, Build, Test, Code Style)
+- ✅ Bullets and numbered steps. The file's share is about 100-150 instructions
+- ✅ Dev Setup, Build, Test, and Code Style are warnings if missing. agents.md requires no headings. HumanLayer says not to spend the file on style rules a linter can enforce
 - ✅ No AI vocabulary triggers
-- ✅ Standard Markdown only
-- ✅ `CLAUDE.md`, `AGENT.md`, and `GEMINI.md` are symlinks when present
-- ✅ Actionable error messages
+- ✅ Tool file imports (`@path`, `@file.md`) outside code fences. CSS `@import` / `@include` are ignored
+- ✅ `CLAUDE.md`, `AGENT.md`, and `GEMINI.md` are a symlink or a pointer/import file when present
+- ✅ Actionable messages
 
 ```bash
 ./scripts/validate-agents-md.sh AGENTS.md
@@ -148,12 +145,7 @@ The sources limit **lines and instructions**, not words. None of them define a f
 - [agents.md](https://agents.md/): no required headings and no length number. Nested `AGENTS.md` files cover monorepo packages. The closest file wins.
 - [Builder.io](https://www.builder.io/blog/agents-md): keep the file small and scoped. Grow it when a repeated mistake shows up, not to fill a quota.
 
-This skill turns that into profiles:
-
-- **minimal:** <=60 lines, the HumanLayer root-file example
-- **standard, monorepo-root, monorepo-package, auto:** <=150 lines (universal ideal in this skill, inside the under-300 consensus)
-- **Error at 300 lines** for every profile
-- **Warning above 150 instruction-like lines** in the file (the low end of the whole-prompt budget)
+The validator uses the two budgets above. It warns when bullets and numbered steps go past 150. That is the top of this file's share: about 150-200 instructions for the whole prompt, minus about 50 already used by a harness prompt, leaves about 100-150 here.
 
 **If too long:** move detailed docs to `references/` and leave a short rule plus a link. Do not add filler.
 
@@ -199,11 +191,9 @@ Every AGENTS.md should have:
 
 Real AGENTS.md files for reference:
 
-- `references/examples/node-api.md` - Node.js REST API (174 words, 55 lines)
-- `references/examples/react-frontend.md` - React dashboard (159 words, 52 lines)
-- `references/examples/go-cli.md` - Go CLI tool (143 words, 52 lines)
-
-Counts are `wc -w` and `wc -l` on the whole file.
+- `references/examples/node-api.md` - Node.js REST API
+- `references/examples/react-frontend.md` - React dashboard
+- `references/examples/go-cli.md` - Go CLI tool
 
 ## Validation Patterns
 
@@ -236,19 +226,18 @@ Validation errors are actionable:
 
 Use this when `AGENTS.md` already exists. Keep its headings and the rules that are still true. Do not regenerate from a template.
 
-- [ ] **1. Audit:** `scripts/audit-agents-md.sh AGENTS.md` (add `--profile` only to override the file marker)
+- [ ] **1. Audit:** `scripts/audit-agents-md.sh AGENTS.md` (add `--profile minimal` for a small repo)
 - [ ] **2. Refresh context if the stack changed:** `scripts/gather-context.sh [project-path]`
 - [ ] **3. Patch facts in place:** commands, paths, directories, conventions. Leave the rest of the section alone
-- [ ] **4. Fix drift:** stale commands, missing paths, duplicate headings or bullets, a bullet that says to do something and another that says not to
+- [ ] **4. Fix drift the audit actually reports:** a missing file path, a package.json script name taken from a code span, a duplicate heading or bullet, or a bullet that says to do something and another that says not to. Do not delete scoped packages, globs, or `@/` aliases
 - [ ] **5. Un-bloat:** a section over 60 lines becomes a short rule plus a link under `references/`
-- [ ] **6. One source of truth:** `AGENTS.md` is canonical. If `CLAUDE.md`, `AGENT.md`, or `GEMINI.md` is a real file, merge any unique rules in, then replace the copy with a symlink. The script only reports; it does not delete
+- [ ] **6. One source of truth:** `AGENTS.md` is canonical. `CLAUDE.md`, `AGENT.md`, or `GEMINI.md` may be a symlink, or a pointer/import file that names `AGENTS.md` (Claude Code: `@AGENTS.md`, with any tool-specific lines below; Builder.io's main suggestion is one line that says to follow `./AGENTS.md`; a symlink is optional). A second copy that never names `AGENTS.md` can drift. The script only reports; it does not delete
 - [ ] **7. Re-validate** until the command exits 0
 - [ ] **8. Commit** the file and the symlink
 
 ```bash
-# From the directory that contains AGENTS.md, after merging unique rules:
+# Optional. A pointer file is enough. From the directory that contains AGENTS.md:
 ln -sfn AGENTS.md CLAUDE.md
-ln -sfn AGENTS.md AGENT.md
 ```
 
 `ln -sfn` is the same on macOS and Linux. Details, including what the audit checks and what it refuses to run, are in `references/maintenance.md`.

@@ -22,7 +22,7 @@ Different AI coding agents have unique behaviors and preferences when reading AG
 ## Claude Code
 
 **Strengths:**
-- Handles longer context well (up to 500 lines)
+- Handles longer context well
 - Good at following multi-step instructions
 - Understands conditional logic
 
@@ -103,10 +103,7 @@ To create an AGENTS.md that works well with all agents:
 | Agent Type | Optimal Length | Max Length |
 |------------|----------------|------------|
 | Codex-like | <100 lines | 200 lines |
-| Claude Code | <300 lines | 500 lines |
 | Universal | <150 lines | 300 lines |
-
-The universal row is what `scripts/validate-agents-md.sh` enforces: warn above 150 lines, error at 300. The 500-line Claude figure is not in the HumanLayer post, the agents.md spec, or the Builder.io AGENTS.md article. HumanLayer's consensus ceiling is under 300 lines, and that is the hard stop.
 
 ## When to Use Agent-Specific Files
 

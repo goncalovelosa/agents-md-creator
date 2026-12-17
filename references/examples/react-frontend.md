@@ -1,4 +1,3 @@
-<!-- agents-md-profile: standard -->
 # Dashboard UI
 
 React 18 + Vite + Tailwind admin dashboard. React Query for state.
@@ -10,13 +9,10 @@ pnpm install
 pnpm dev  # Runs on :5173
 ```
 
-## Build
+## Commands
 
 - **Build:** `pnpm build`
 - **Preview:** `pnpm preview`
-
-## Testing
-
 - **Test:** `pnpm test`
 - **Lint:** `pnpm lint`
 

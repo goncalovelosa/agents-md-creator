@@ -1,4 +1,3 @@
-<!-- agents-md-profile: standard -->
 # Example API
 
 Node.js/TypeScript REST API with PostgreSQL and Redis.
@@ -11,7 +10,7 @@ docker compose up -d  # Starts PostgreSQL + Redis
 pnpm dev              # Runs on :3000
 ```
 
-## Build
+## Commands
 
 - **Build:** `pnpm build`
 - **Test:** `pnpm test`

@@ -108,18 +108,14 @@ The script scans your project for:
 
 ### Phase 2: Choose Template
 
-| Template | Profile | Clean lines | Best For |
-|----------|---------|------------|----------|
-| **Minimal** | `minimal` | <=60 | Small projects, quick setup |
-| **Standard** | `standard` | <=150 | Most projects |
-| **Monorepo Root** | `monorepo-root` | <=150 | Multi-package root |
-| **Monorepo Package** | `monorepo-package` | <=150 | Package-specific |
+| Template | Clean lines | Best For |
+|----------|-------------|----------|
+| **Minimal** | <=60 (`--profile minimal`) | Small projects, quick setup |
+| **Standard** | <=150 (default) | Most projects |
+| **Monorepo Root** | <=150 (default) | Multi-package root |
+| **Monorepo Package** | <=150 (default) | Package-specific |
 
-- `minimal: <=60 lines (warn above 60, error at 300)`
-- `standard: <=150 lines (warn above 150, error at 300)`
-- `monorepo-root: <=150 lines (warn above 150, error at 300)`
-- `monorepo-package: <=150 lines (warn above 150, error at 300)`
-- `auto: <=150 lines (warn above 150, error at 300)`
+Budgets are stated once in `SKILL.md` and in `scripts/validate-agents-md.sh --help`.
 
 ### Phase 3: Customize
 
@@ -139,10 +135,10 @@ Edit the generated AGENTS.md to add:
 
 **Validation checks:**
 - ✅ Lines (`wc -l`). Words are printed and not scored
-- ✅ Required sections (Dev Setup, Build, Test, Code Style)
+- ✅ Missing Dev Setup, Build, Test, or Code Style is a warning. agents.md requires no headings
 - ✅ No AI vocabulary triggers
-- ✅ Standard Markdown only
-- ✅ `CLAUDE.md`, `AGENT.md`, and `GEMINI.md` are symlinks when present
+- ✅ Standard Markdown, aside from CSS at-rules
+- ✅ `CLAUDE.md`, `AGENT.md`, and `GEMINI.md` are a symlink or a pointer file when present
 
 **Validation loop:**
 ```
@@ -293,7 +289,7 @@ The generated AGENTS.md files work with:
 
 Real AGENTS.md files in `references/examples/`:
 
-**Node.js API** (174 words, 55 lines)
+**Node.js API**
 ```markdown
 # Example API
 
@@ -315,7 +311,7 @@ Node.js/TypeScript REST API for business logic. PostgreSQL + Redis.
 - Single quotes, no semicolons
 ```
 
-**React Frontend** (159 words, 52 lines) and **Go CLI** (143 words, 52 lines) also available. Counts are `wc -w` and `wc -l`.
+**React Frontend** and **Go CLI** are in the same folder.
 
 ## Contributing
 

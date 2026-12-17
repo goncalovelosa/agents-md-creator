@@ -1,4 +1,3 @@
-<!-- agents-md-profile: monorepo-package -->
 # [PACKAGE_NAME]
 
 > Part of [MONOREPO_NAME] monorepo. See root AGENTS.md for shared conventions.

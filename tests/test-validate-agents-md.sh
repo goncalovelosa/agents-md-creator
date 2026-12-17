@@ -98,12 +98,7 @@ assert_usage() {
 
 write_base() {
     local file=$1
-    local profile=${2:-}
-    {
-        if [ -n "$profile" ]; then
-            printf '<!-- agents-md-profile: %s -->\n' "$profile"
-        fi
-        cat <<'EOF'
+    cat <<'EOF' > "$file"
 # Demo
 
 ## Dev Setup
@@ -118,7 +113,6 @@ Use the repository formatter.
 ## Testing
 Run the test suite before committing.
 EOF
-    } > "$file"
 }
 
 set_lines() {
@@ -138,25 +132,25 @@ set_lines() {
 # --- docs match the validator help text ---
 HELP=$("$VALIDATE" --help)
 for line in \
-    'minimal: <=60 lines (warn above 60, error at 300)' \
-    'standard: <=150 lines (warn above 150, error at 300)' \
-    'monorepo-root: <=150 lines (warn above 150, error at 300)' \
-    'monorepo-package: <=150 lines (warn above 150, error at 300)' \
-    'auto: <=150 lines (warn above 150, error at 300)'
+    'default: <=150 lines (warn above 150, error at 300)' \
+    'minimal: <=60 lines (warn above 60, error at 300)'
 do
     if ! printf '%s\n' "$HELP" | grep -F -q "$line"; then
         fail "help contains: $line"
     else
         ok "help contains: $line"
     fi
-    for doc in "$ROOT/SKILL.md" "$ROOT/README.md" "$ROOT/references/best-practices.md"; do
-        if ! grep -F -q "$line" "$doc"; then
-            fail "$(basename "$doc") contains: $line"
-        else
-            ok "$(basename "$doc") contains: $line"
-        fi
-    done
+    if ! grep -F -q "$line" "$ROOT/SKILL.md"; then
+        fail "SKILL.md contains: $line"
+    else
+        ok "SKILL.md contains: $line"
+    fi
 done
+if grep -F -q 'monorepo-root: <=' "$ROOT/SKILL.md" "$ROOT/README.md" "$ROOT/references/best-practices.md" "$VALIDATE"; then
+    fail "identical monorepo profile line is still copied"
+else
+    ok "no copied monorepo profile line"
+fi
 
 if grep -R -n --include='*.md' --include='*.sh' '335-535' "$ROOT" | grep -v '/tests/'; then
     fail "335-535 still appears in the repo"
@@ -170,78 +164,68 @@ else
     ok "800-word cap is gone"
 fi
 
-for spec in \
-    "references/examples/node-api.md|174 words, 55 lines" \
-    "references/examples/react-frontend.md|159 words, 52 lines" \
-    "references/examples/go-cli.md|143 words, 52 lines"
-do
-    file=${spec%%|*}
-    label=${spec#*|}
-    words=$(wc -w < "$ROOT/$file" | tr -d ' ')
-    lines=$(wc -l < "$ROOT/$file" | tr -d ' ')
-    actual="$words words, $lines lines"
-    if [ "$actual" != "$label" ]; then
-        fail "measured $file is $actual, docs say $label"
-    elif ! grep -F -q "$label" "$ROOT/SKILL.md" || ! grep -F -q "$label" "$ROOT/README.md"; then
-        fail "docs missing measured label $label"
-    else
-        ok "measured counts match docs for $(basename "$file")"
-    fi
-done
+if grep -R -n --include='*.md' -E '[0-9]+ words' "$ROOT/SKILL.md" "$ROOT/README.md"; then
+    fail "docs still pin a word count"
+else
+    ok "docs do not pin word counts"
+fi
 
 # --- shipped templates and examples ---
-for file in "$ROOT"/templates/*.md "$ROOT"/references/examples/*.md; do
+for file in "$ROOT"/templates/*.md; do
     assert_clean "validate $(basename "$file")" "$VALIDATE" "$file"
+done
+for file in "$ROOT"/references/examples/*.md; do
+    run_cmd "$VALIDATE" "$file"
+    if [ "$CMD_CODE" -ne 0 ]; then
+        fail "example $(basename "$file") errored" "$CMD_OUT"
+    else
+        ok "example $(basename "$file") does not error"
+    fi
 done
 for file in "$ROOT"/templates/*.md; do
     assert_clean "audit $(basename "$file")" "$AUDIT" "$file"
 done
 
 # --- line boundaries ---
-write_base "$TMP/min60.md" minimal
+write_base "$TMP/min60.md"
 set_lines "$TMP/min60.md" 60
-assert_clean "minimal 60 lines" "$VALIDATE" "$TMP/min60.md"
+assert_clean "minimal 60 lines" "$VALIDATE" --profile minimal "$TMP/min60.md"
 
-write_base "$TMP/min61.md" minimal
+write_base "$TMP/min61.md"
 set_lines "$TMP/min61.md" 61
-assert_warn "minimal 61 lines" "Above the clean line range" "$VALIDATE" "$TMP/min61.md"
+assert_warn "minimal 61 lines" "Above the clean line range" "$VALIDATE" --profile minimal "$TMP/min61.md"
 
-write_base "$TMP/std150.md" standard
+write_base "$TMP/std150.md"
 set_lines "$TMP/std150.md" 150
-assert_clean "standard 150 lines" "$VALIDATE" "$TMP/std150.md"
+assert_clean "default 150 lines" "$VALIDATE" "$TMP/std150.md"
 
-write_base "$TMP/std151.md" standard
+write_base "$TMP/std151.md"
 set_lines "$TMP/std151.md" 151
-assert_warn "standard 151 lines" "Above the clean line range" "$VALIDATE" "$TMP/std151.md"
+assert_warn "default 151 lines" "Above the clean line range" "$VALIDATE" "$TMP/std151.md"
 
-write_base "$TMP/std299.md" standard
+write_base "$TMP/std299.md"
 set_lines "$TMP/std299.md" 299
-assert_warn "standard 299 lines" "Above the clean line range" "$VALIDATE" "$TMP/std299.md"
+assert_warn "default 299 lines" "Above the clean line range" "$VALIDATE" "$TMP/std299.md"
 
-write_base "$TMP/std300.md" standard
+write_base "$TMP/std300.md"
 set_lines "$TMP/std300.md" 300
-assert_fail "standard 300 lines" "Over the line ceiling" "$VALIDATE" "$TMP/std300.md"
+assert_fail "default 300 lines" "Over the line ceiling" "$VALIDATE" "$TMP/std300.md"
 
-write_base "$TMP/short.md" minimal
-assert_clean "short minimal file is not padded" "$VALIDATE" "$TMP/short.md"
+write_base "$TMP/short.md"
+assert_clean "short file is not padded" "$VALIDATE" --profile minimal "$TMP/short.md"
 if printf '%s' "$CMD_OUT" | grep -q "Too short"; then
     fail "short file warned about word count"
 else
     ok "short file has no word-count warning"
 fi
 
-write_base "$TMP/auto151.md"
-set_lines "$TMP/auto151.md" 151
-assert_warn "auto 151 lines" "Above the clean line range" "$VALIDATE" "$TMP/auto151.md"
-
-write_base "$TMP/override.md" minimal
+write_base "$TMP/override.md"
 set_lines "$TMP/override.md" 80
-assert_warn "marker minimal at 80 lines" "Above the clean line range" "$VALIDATE" "$TMP/override.md"
-assert_clean "flag overrides marker" "$VALIDATE" --profile standard "$TMP/override.md"
+assert_warn "profile minimal at 80 lines" "Above the clean line range" "$VALIDATE" --profile minimal "$TMP/override.md"
+assert_clean "default allows 80 lines" "$VALIDATE" "$TMP/override.md"
 
 # --- structure and syntax ---
 cat > "$TMP/atpath.md" <<'EOF'
-<!-- agents-md-profile: standard -->
 # Demo
 
 ## Dev Setup
@@ -251,15 +235,32 @@ Install with npm.
 Build the app.
 
 ## Code Style
-See @path/src for the style.
+See @docs/style.md for the style.
 
 ## Testing
 Run the suite.
 EOF
-assert_fail "@path is an error" "Tool-specific syntax" "$VALIDATE" "$TMP/atpath.md"
+assert_warn "@file.md import warns" "Tool file import" "$VALIDATE" "$TMP/atpath.md"
+
+cat > "$TMP/css.md" <<'EOF'
+# Demo
+
+## Dev Setup
+Install with npm.
+
+## Build
+Build the app.
+
+## Code Style
+Do not use @path in this file.
+Styles use @import and @include inside components.
+
+## Testing
+Run the suite.
+EOF
+assert_clean "css at-rules and negated @path are ignored" "$VALIDATE" "$TMP/css.md"
 
 cat > "$TMP/email.md" <<'EOF'
-<!-- agents-md-profile: minimal -->
 # Demo
 
 ## Dev Setup
@@ -280,7 +281,7 @@ cat > "$TMP/nosection.md" <<'EOF'
 # Demo
 Just a paragraph and nothing else worth validating here today.
 EOF
-assert_fail "missing sections" "Missing: Dev Setup" "$VALIDATE" "$TMP/nosection.md"
+assert_warn "missing sections" "Missing: Dev Setup" "$VALIDATE" "$TMP/nosection.md"
 
 assert_exit "missing file" "File not found" "$VALIDATE" "$TMP/no-such-file.md"
 ln -s "$TMP/no-such-file.md" "$TMP/broken-agents.md"
@@ -296,7 +297,7 @@ else
 fi
 
 # instruction budget: many bullets, still under 300 lines
-write_base "$TMP/bullets.md" standard
+write_base "$TMP/bullets.md"
 i=0
 while [ "$i" -lt 151 ]; do
     printf -- '- Step %s stays specific.\n' "$i" >> "$TMP/bullets.md"
@@ -306,7 +307,7 @@ assert_warn "instruction budget" "Instruction budget" "$VALIDATE" "$TMP/bullets.
 
 # --- entrypoints ---
 mkdir -p "$TMP/proj"
-write_base "$TMP/proj/AGENTS.md" minimal
+write_base "$TMP/proj/AGENTS.md"
 ln -s AGENTS.md "$TMP/proj/CLAUDE.md"
 assert_clean "CLAUDE.md symlink" "$VALIDATE" "$TMP/proj/AGENTS.md"
 if ! printf '%s' "$CMD_OUT" | grep -q "CLAUDE.md"; then
@@ -317,7 +318,7 @@ fi
 
 rm "$TMP/proj/CLAUDE.md"
 printf 'Follow a different set of rules.\n' > "$TMP/proj/CLAUDE.md"
-assert_warn "CLAUDE.md copy" "Regular file (not a symlink):" "$VALIDATE" "$TMP/proj/AGENTS.md"
+assert_warn "CLAUDE.md copy" "Entrypoint does not point at" "$VALIDATE" "$TMP/proj/AGENTS.md"
 if ! printf '%s' "$CMD_OUT" | grep -q "ln -sfn"; then
     fail "copy warning missing ln command" "$CMD_OUT"
 else
@@ -333,10 +334,13 @@ rm "$TMP/proj/AGENT.md"
 ln -s missing-target.md "$TMP/proj/GEMINI.md"
 assert_warn "GEMINI.md broken symlink" "Broken symlink:" "$VALIDATE" "$TMP/proj/AGENTS.md"
 
+printf '@AGENTS.md\n\nClaude-specific: ask before a deploy.\n' > "$TMP/proj/CLAUDE.md"
+rm -f "$TMP/proj/AGENT.md" "$TMP/proj/GEMINI.md"
+assert_clean "CLAUDE.md import bridge" "$VALIDATE" "$TMP/proj/AGENTS.md"
+
 # validating AGENT.md itself must not warn that it is not a symlink to itself
-write_base "$TMP/proj/AGENT-ONLY.md" minimal
-cp "$TMP/proj/AGENT-ONLY.md" "$TMP/solo/AGENT.md" 2>/dev/null || mkdir -p "$TMP/solo"
-cp "$TMP/proj/AGENT-ONLY.md" "$TMP/solo/AGENT.md"
+mkdir -p "$TMP/solo"
+write_base "$TMP/solo/AGENT.md"
 rm -f "$TMP/solo/CLAUDE.md" "$TMP/solo/GEMINI.md" "$TMP/solo/AGENTS.md"
 assert_clean "validating AGENT.md does not flag itself" "$VALIDATE" "$TMP/solo/AGENT.md"
 
@@ -352,7 +356,6 @@ cat > "$TMP/repo/package.json" <<'EOF'
 }
 EOF
 cat > "$TMP/repo/AGENTS.md" <<'EOF'
-<!-- agents-md-profile: standard -->
 # Demo
 
 ## Dev Setup
@@ -364,6 +367,9 @@ cat > "$TMP/repo/AGENTS.md" <<'EOF'
 ## Code Style
 See [the guide](docs/guide.md) and `src/missing.md`.
 Skip `packages/[name]/AGENTS.md`, https://example.com/docs, and `~/.taskmaster.db`.
+Also see `@sentry/react`, `src/**/*.test.ts`, and `@/components/Button`.
+Use pnpm workspace and pnpm override when talking about the repo.
+Run `pnpm tsc`, `pnpm vitest`, and `pnpm eslint` on one file.
 
 ## Testing
 - Test: `pnpm test`
@@ -403,10 +409,16 @@ if printf '%s' "$CMD_OUT" | grep -F -q "Script not in package.json: build" || pr
 else
     ok "real scripts were not flagged"
 fi
+for false_hit in '@sentry/react' 'src/**/*.test.ts' '@/components/Button' 'workspace' 'override' 'tsc' 'vitest' 'eslint'; do
+    if printf '%s' "$CMD_OUT" | grep -F -q "$false_hit"; then
+        fail "false audit hit: $false_hit" "$CMD_OUT"
+    else
+        ok "no false audit hit: $false_hit"
+    fi
+done
 
 # duplicate heading, contradiction, bloated section
 cat > "$TMP/repo/drift.md" <<'EOF'
-<!-- agents-md-profile: standard -->
 # Demo
 
 ## Dev Setup
@@ -450,12 +462,8 @@ for tool in grep sed awk wc sort uniq mktemp basename dirname readlink tr rm; do
         ln -s "$src" "$NOJQ/$tool"
     fi
 done
-write_base "$TMP/repo/needs-jq.md" standard
+write_base "$TMP/repo/needs-jq.md"
 printf '\nUse `pnpm test` after a change.\n' >> "$TMP/repo/needs-jq.md"
-cp "$TMP/repo/package.json" "$TMP/repo/package.json.bak"
-# package.json is beside needs-jq.md
-run_cmd env PATH="$NOJQ:/usr/bin:/bin" "$VALIDATE" --audit "$TMP/repo/needs-jq.md"
-# If /usr/bin still contains jq this does not hide it. Build a PATH that drops jq's directory.
 FILTERED=""
 IFS=':'
 for dir in $PATH; do

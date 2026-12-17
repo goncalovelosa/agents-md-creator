@@ -1,4 +1,3 @@
-<!-- agents-md-profile: minimal -->
 # [PROJECT_NAME]
 
 ## Dev Setup

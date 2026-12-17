@@ -2,9 +2,9 @@
 
 This guide explains how to use each template and what the placeholders mean.
 
-## Length and profile
+## Length
 
-Each template starts with `<!-- agents-md-profile: NAME -->`. `scripts/validate-agents-md.sh` reads that marker unless `--profile` overrides it. The budgets are line limits from the cited sources (under 60 for `minimal`, under 150 otherwise, error at 300). There is no word target. Do not pad a filled template to look longer.
+`templates/minimal.md` is for `--profile minimal` (60 lines). The other templates use the default (150 lines). Both error at 300 lines. There is no word target and no profile marker in the template. Do not pad a filled template to look longer. See `SKILL.md`.
 
 ## Available Templates
 

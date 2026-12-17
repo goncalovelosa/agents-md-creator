@@ -12,15 +12,11 @@
 #   agents.md: no required headings; nested files; symlink AGENT.md -> AGENTS.md.
 #   Builder.io: keep the file small; symlink CLAUDE.md -> AGENTS.md.
 #
-# Profiles (clean lines, then the shared error ceiling):
+# Line budgets (stated once; --help prints the same lines):
+#   default: <=150 lines (warn above 150, error at 300)
 #   minimal: <=60 lines (warn above 60, error at 300)
-#   standard: <=150 lines (warn above 150, error at 300)
-#   monorepo-root: <=150 lines (warn above 150, error at 300)
-#   monorepo-package: <=150 lines (warn above 150, error at 300)
-#   auto: <=150 lines (warn above 150, error at 300)
 #
-# --profile overrides a file marker. Without either, profile is auto.
-# Marker: <!-- agents-md-profile: minimal -->
+# Pass --profile minimal for a small repo. Any other invocation uses default.
 #
 # --audit adds non-destructive checks (paths, package.json scripts,
 # duplicate headings/bullets, contradictory bullets, oversized sections).
@@ -55,28 +51,27 @@ Warnings exit 0. Errors exit 1. Usage mistakes exit 2.
 Line limits come from the cited sources, not from a word target.
 HumanLayer: under 300 lines is best, and shorter is better (their root
 file is under 60). Do not pad. Word count is printed and not scored.
-agents.md requires no headings; this script still expects Dev Setup, Build,
-Test, and Code Style because those are the sections this skill generates.
 
+  default: <=150 lines (warn above 150, error at 300)
   minimal: <=60 lines (warn above 60, error at 300)
-  standard: <=150 lines (warn above 150, error at 300)
-  monorepo-root: <=150 lines (warn above 150, error at 300)
-  monorepo-package: <=150 lines (warn above 150, error at 300)
-  auto: <=150 lines (warn above 150, error at 300)
 
-Resolution: --profile flag, else <!-- agents-md-profile: NAME -->, else auto.
-monorepo profiles share the universal 150/300 line budget. Nesting, not a
-bigger file, is how agents.md handles monorepos.
+--profile minimal selects the 60-line budget. The default is 150.
+agents.md requires no headings. Missing Dev Setup, Build, Test, or Code
+Style sections are warnings. HumanLayer says not to spend the file on
+style rules a linter can enforce.
 
 --audit (also scripts/audit-agents-md.sh) adds warnings for:
-  local paths and markdown links that do not exist
-  npm/pnpm/yarn/bun script names missing from the adjacent package.json
+  local markdown links and backtick paths that are not scoped packages,
+  globs, or @/ aliases, and that do not exist
+  npm/pnpm/yarn/bun script names, taken from code spans only, missing from
+  the adjacent package.json (binaries and package-manager subcommands skipped)
   duplicate headings, duplicate bullets, and negated contradictions
   a section over 60 lines (HumanLayer's whole root file is shorter)
 
-Entrypoint check always runs. CLAUDE.md (Builder.io), AGENT.md (agents.md),
-and GEMINI.md next to the file should be symlinks to it. The script never
-creates or removes them.
+Entrypoint check always runs. CLAUDE.md, AGENT.md, and GEMINI.md may be a
+symlink to this file, or a pointer/import file that names it (Claude Code:
+@AGENTS.md, plus any tool-specific lines; Builder.io: a line that says to
+follow ./AGENTS.md). The script never creates or removes them.
 EOF
 }
 
@@ -165,12 +160,12 @@ load_profile() {
         minimal)
             GOOD_LINES=60
             ;;
-        standard|monorepo-root|monorepo-package|auto)
+        default)
             GOOD_LINES=150
             ;;
         *)
             echo "Unknown profile: $1"
-            echo "Expected: minimal, standard, monorepo-root, monorepo-package, auto"
+            echo "Expected: minimal, or omit --profile for the default."
             exit 2
             ;;
     esac
@@ -179,34 +174,16 @@ load_profile() {
 range_text() {
     case "$1" in
         minimal) printf '%s\n' 'minimal: <=60 lines (warn above 60, error at 300)' ;;
-        standard) printf '%s\n' 'standard: <=150 lines (warn above 150, error at 300)' ;;
-        monorepo-root) printf '%s\n' 'monorepo-root: <=150 lines (warn above 150, error at 300)' ;;
-        monorepo-package) printf '%s\n' 'monorepo-package: <=150 lines (warn above 150, error at 300)' ;;
-        auto) printf '%s\n' 'auto: <=150 lines (warn above 150, error at 300)' ;;
+        default) printf '%s\n' 'default: <=150 lines (warn above 150, error at 300)' ;;
         *) printf '%s\n' "$1" ;;
     esac
 }
 
-extract_marker() {
-    local line
-    line=$(grep -E -m 1 '<!--[[:space:]]*agents-md-profile:[[:space:]]*[A-Za-z0-9-]+[[:space:]]*-->' "$1" || true)
-    if [ -z "$line" ]; then
-        printf '\n'
-        return 0
-    fi
-    printf '%s\n' "$line" | sed -E 's/.*agents-md-profile:[[:space:]]*([A-Za-z0-9-]+).*/\1/' | tr '[:upper:]' '[:lower:]'
-}
-
-PROFILE_SOURCE="default"
-MARKER=$(extract_marker "$AGENTS_FILE")
 if [ -n "$PROFILE_ARG" ]; then
     PROFILE=$(printf '%s' "$PROFILE_ARG" | tr '[:upper:]' '[:lower:]')
     PROFILE_SOURCE="flag"
-elif [ -n "$MARKER" ]; then
-    PROFILE="$MARKER"
-    PROFILE_SOURCE="file marker"
 else
-    PROFILE="auto"
+    PROFILE="default"
     PROFILE_SOURCE="default"
 fi
 
@@ -266,8 +243,8 @@ INSTRUCTION_COUNT=$((bullet_count + number_count))
 if [ "$INSTRUCTION_COUNT" -gt "$INSTRUCTION_BUDGET" ]; then
     echo -e "   ${YELLOW}⚠️  Instruction budget${NC}"
     echo "      Counted $INSTRUCTION_COUNT bullets and numbered steps (budget $INSTRUCTION_BUDGET)."
-    echo "      Why: HumanLayer cites ~150-200 instructions for the whole prompt, and a harness"
-    echo "           system prompt already uses about 50 of those. This file is only one part."
+    echo "      Why: HumanLayer cites about 150-200 instructions for the whole prompt."
+    echo "           A harness system prompt already uses about 50, which leaves about 100-150 for this file."
     echo "      Fix: Move task-specific steps to references/. Do not pad with extra bullets."
     add_warning
 else
@@ -295,11 +272,10 @@ for section in "${REQUIRED_SECTIONS[@]}"; do
                 echo "           - Run: npm test"
                 echo "           - Coverage: npm run test:coverage" ;;
             "Code Style")
-                echo "      Add: ## Code Style"
-                echo "           - Linter: eslint"
-                echo "           - Formatter: prettier" ;;
+                echo "      Optional. HumanLayer says not to spend the file on style rules a linter can enforce."
+                echo "      Add a heading only for conventions the linter does not cover." ;;
         esac
-        add_error
+        add_warning
     fi
 done
 
@@ -332,12 +308,25 @@ else
     echo -e "   ${GREEN}✅ No AI vocabulary${NC}"
 fi
 
-if grep -E -q '(^|[^A-Za-z])@(path|import|include)([^A-Za-z]|$)' "$AGENTS_FILE"; then
-    echo -e "   ${RED}❌ Tool-specific syntax detected${NC}"
-    echo "      Found: @path, @import, or @include"
-    echo "      These only work in specific tools."
-    echo "      Solution: Use standard Markdown links instead"
-    add_error
+# Warn on tool file imports outside code fences. CSS at-rules (@import, @include)
+# and negated mentions ("do not use @path") are not imports. npm scopes are not either.
+tool_hits=$(awk '
+    /^```/ { fence = !fence; next }
+    fence { next }
+    {
+        low = tolower($0)
+        if (low ~ /do not |don'\''t |dont |never |avoid |not use /) next
+        if ($0 ~ /(^|[^A-Za-z0-9_])@path([^A-Za-z0-9_\/]|$)/) print "at-path"
+        if ($0 ~ /(^|[^A-Za-z0-9_])@[A-Za-z0-9_.\/-]+\.(md|mdx|markdown)([^A-Za-z0-9_]|$)/) print "file-import"
+    }
+' "$AGENTS_FILE" || true)
+if [ -n "$tool_hits" ]; then
+    echo -e "   ${YELLOW}⚠️  Tool file import${NC}"
+    echo "      Found an @path directive or an @file.md import outside a code fence."
+    echo "      CSS @import and @include are ignored. So is a line that says not to use them."
+    echo "      Prefer a standard Markdown link in this file."
+    echo "      A CLAUDE.md import such as @AGENTS.md belongs in the tool file, not here."
+    add_warning
 else
     echo -e "   ${GREEN}✅ Standard Markdown${NC}"
 fi
@@ -371,13 +360,19 @@ for companion_name in CLAUDE.md AGENT.md GEMINI.md; do
         fi
     elif [ -f "$companion" ]; then
         ENTRYPOINTS_FOUND=1
-        echo -e "   ${YELLOW}⚠️  Regular file (not a symlink):${NC} $companion_name"
-        echo "      A copied entrypoint drifts from $FILE_BASE."
-        echo "      Fix: merge any unique rules into $FILE_BASE, then replace the copy:"
-        echo "        ln -sfn $FILE_BASE $companion_name"
-        echo "      Run that from: $FILE_DIR"
-        echo "      This script does not delete or rewrite $companion_name."
-        add_warning
+        if grep -F -q "$FILE_BASE" "$companion"; then
+            echo -e "   ${GREEN}✅ $companion_name${NC} points at $FILE_BASE"
+            echo "      A pointer or import file is valid, including extra tool-specific lines below it."
+        else
+            echo -e "   ${YELLOW}⚠️  Entrypoint does not point at $FILE_BASE:${NC} $companion_name"
+            echo "      A second copy of the rules can drift."
+            echo "      Either name $FILE_BASE in that file (Claude Code: @$FILE_BASE;"
+            echo "      Builder.io: one line that says to follow ./$FILE_BASE),"
+            echo "      or symlink it: ln -sfn $FILE_BASE $companion_name"
+            echo "      Run the symlink from: $FILE_DIR"
+            echo "      This script does not delete or rewrite $companion_name."
+            add_warning
+        fi
     elif [ -e "$companion" ]; then
         ENTRYPOINTS_FOUND=1
         echo -e "   ${YELLOW}⚠️  Not a symlink to $FILE_BASE:${NC} $companion_name"
@@ -393,9 +388,21 @@ fi
 is_pm_builtin() {
     case "$1:$2" in
         npm:install|npm:i|npm:ci|npm:uninstall|npm:remove|npm:rm|npm:update|npm:outdated|npm:ls|npm:list|npm:link|npm:unlink|npm:publish|npm:pack|npm:exec|npm:x|npm:init|npm:config|npm:cache|npm:help|npm:version|npm:root|npm:prefix|npm:bin|npm:docs|npm:doctor|npm:login|npm:logout|npm:whoami|npm:view|npm:search|npm:ping|npm:access|npm:owner|npm:explore|npm:fund|npm:audit|npm:set|npm:get|npm:run|\
-        pnpm:install|pnpm:i|pnpm:add|pnpm:remove|pnpm:rm|pnpm:update|pnpm:up|pnpm:exec|pnpm:dlx|pnpm:init|pnpm:config|pnpm:store|pnpm:fetch|pnpm:import|pnpm:publish|pnpm:pack|pnpm:link|pnpm:unlink|pnpm:setup|pnpm:env|pnpm:root|pnpm:bin|pnpm:docs|pnpm:why|pnpm:list|pnpm:ls|pnpm:outdated|pnpm:rebuild|pnpm:deploy|pnpm:approve|pnpm:prune|pnpm:patch|pnpm:recursive|pnpm:run|\
+        pnpm:install|pnpm:i|pnpm:add|pnpm:remove|pnpm:rm|pnpm:update|pnpm:up|pnpm:exec|pnpm:dlx|pnpm:init|pnpm:config|pnpm:store|pnpm:fetch|pnpm:import|pnpm:publish|pnpm:pack|pnpm:link|pnpm:unlink|pnpm:setup|pnpm:env|pnpm:root|pnpm:bin|pnpm:docs|pnpm:why|pnpm:list|pnpm:ls|pnpm:outdated|pnpm:rebuild|pnpm:deploy|pnpm:approve|pnpm:prune|pnpm:patch|pnpm:recursive|pnpm:run|pnpm:workspace|pnpm:override|pnpm:overrides|pnpm:dedupe|pnpm:licenses|pnpm:create|pnpm:server|pnpm:catalog|\
         yarn:install|yarn:add|yarn:remove|yarn:init|yarn:config|yarn:cache|yarn:exec|yarn:dlx|yarn:npm|yarn:info|yarn:list|yarn:why|yarn:up|yarn:upgrade|yarn:pack|yarn:publish|yarn:link|yarn:unlink|yarn:run|yarn:plugin|yarn:constraints|\
         bun:install|bun:i|bun:add|bun:remove|bun:rm|bun:update|bun:init|bun:link|bun:unlink|bun:pm|bun:x|bun:create|bun:upgrade|bun:test)
+            return 0
+            ;;
+        *)
+            return 1
+            ;;
+    esac
+}
+
+is_known_bin() {
+    # Binaries pnpm/npm/yarn run from node_modules/.bin. Not package.json scripts.
+    case "$1" in
+        tsc|eslint|prettier|vitest|jest|biome|playwright|cypress|tsx|ts-node|vite|next|webpack|esbuild|swc|babel|prisma|drizzle-kit|stylelint|oxlint|mocha|ava|nodemon|wrangler|expo|turbo|changeset|storybook|knip|rimraf|concurrently|cross-env|husky|lint-staged|commitlint|postcss|tailwindcss|nyc|c8|gh)
             return 0
             ;;
         *)
@@ -407,7 +414,7 @@ is_pm_builtin() {
 should_check_path() {
     case "$1" in
         ''|'.'|'..') return 1 ;;
-        *'['*|*']'*|*'$'*|*'<'*|*'>'*|*'{'*|*'}'*|*'|'*) return 1 ;;
+        @*|*'*'*|*'?'*|*'['*|*']'*|*'$'*|*'<'*|*'>'*|*'{'*|*'}'*|*'|'*) return 1 ;;
         *' '*) return 1 ;;
         http:*|https:*|mailto:*|\#*) return 1 ;;
         '~'*|/*) return 1 ;;
@@ -456,13 +463,27 @@ if [ "$AUDIT" -eq 1 ]; then
             fi
             echo -e "   ${YELLOW}⚠️  Missing path:${NC} $path"
             echo "      Looked in: $FILE_DIR"
-            echo "      Fix: correct the path, or drop the reference if the file moved."
+            echo "      Fix: correct the path if the file moved."
+            echo "      Scoped packages, globs, and @/ aliases are not reported."
             add_warning
         done < "$WORK/paths.uniq"
     fi
 
+    : > "$WORK/code"
+    awk '
+        /^```/ { fence = !fence; next }
+        fence { print }
+    ' "$AGENTS_FILE" >> "$WORK/code"
+    prose_ticks=$(awk '
+        /^```/ { fence = !fence; next }
+        fence { next }
+        { print }
+    ' "$AGENTS_FILE" | grep -oE '`[^`]+`' || true)
+    if [ -n "$prose_ticks" ]; then
+        printf '%s\n' "$prose_ticks" | sed -E 's/^`//; s/`$//' >> "$WORK/code"
+    fi
     : > "$WORK/scripts"
-    cmds=$(grep -oE '(npm|pnpm|yarn|bun)([[:space:]]+run)?[[:space:]]+[A-Za-z][A-Za-z0-9:_@./-]*' "$AGENTS_FILE" || true)
+    cmds=$(grep -oE '(npm|pnpm|yarn|bun)([[:space:]]+run)?[[:space:]]+[A-Za-z][A-Za-z0-9:_@./-]*' "$WORK/code" || true)
     if [ -n "$cmds" ]; then
         printf '%s\n' "$cmds" | while IFS= read -r cmd_line; do
             # shellcheck disable=SC2086
@@ -479,6 +500,9 @@ if [ "$AUDIT" -eq 1 ]; then
                 continue
             fi
             if is_pm_builtin "$pm" "$script_name"; then
+                continue
+            fi
+            if is_known_bin "$script_name"; then
                 continue
             fi
             printf '%s\n' "$script_name"
@@ -504,7 +528,7 @@ if [ "$AUDIT" -eq 1 ]; then
             add_warning
         else
             while IFS= read -r script_name || [ -n "$script_name" ]; do
-                if jq -e --arg s "$script_name" '(.scripts // {}) | has($s)' "$pkg_json" >/dev/null; then
+                if jq -e --arg s "$script_name" '(.scripts // {} | has($s)) or (.dependencies // {} | has($s)) or (.devDependencies // {} | has($s))' "$pkg_json" >/dev/null; then
                     continue
                 fi
                 echo -e "   ${YELLOW}⚠️  Script not in package.json:${NC} $script_name"

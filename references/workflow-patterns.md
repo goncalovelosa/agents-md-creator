@@ -197,7 +197,7 @@ Use this when `AGENTS.md` already exists. Do not copy a template over the file.
 ./scripts/audit-agents-md.sh AGENTS.md
 ```
 
-The audit reports stale paths, package.json script names, duplicate or contradictory bullets, sections over 60 lines, and tool entrypoints that are copies instead of symlinks. It does not edit the file or run the project's build.
+The audit reports stale paths, package.json script names taken from code spans, duplicate or contradictory bullets, sections over 60 lines, and tool entrypoints that neither symlink to AGENTS.md nor name it. It does not edit the file or run the project's build.
 
 **Key rule:** change the command, path, or convention that drifted. Leave headings and still-true rules in place.
 

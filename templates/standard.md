@@ -1,4 +1,3 @@
-<!-- agents-md-profile: standard -->
 # [PROJECT_NAME]
 
 ## Overview

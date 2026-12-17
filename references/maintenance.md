@@ -27,7 +27,7 @@ scripts/validate-agents-md.sh AGENTS.md
 scripts/audit-agents-md.sh AGENTS.md
 ```
 
-`--profile` overrides the `<!-- agents-md-profile: NAME -->` marker. Without either, the profile is `auto`, which uses the same line budget as `standard`.
+Pass `--profile minimal` for a small repo. Otherwise the default budget applies. There is no profile marker in the file.
 
 ## Audit checks
 
@@ -36,7 +36,7 @@ scripts/audit-agents-md.sh AGENTS.md
 Always on, even without `--audit`:
 
 - Line count against the profile (`wc -l`). Words are printed and not scored.
-- Bullets and numbered steps, warned above 150. That is the low end of the ~150-200 instruction budget HumanLayer cites for the whole prompt, and a harness prompt already uses about 50 of those.
+- Bullets and numbered steps. HumanLayer cites about 150-200 instructions for the whole prompt, and a harness prompt already uses about 50. That leaves about 100-150 for this file. The check warns above 150.
 - Required sections this skill generates: Dev Setup, Build, Test, Code Style. The agents.md spec itself requires no headings.
 - AI-vocabulary triggers and `@path` / `@import` / `@include`.
 - Entrypoints beside the file: `CLAUDE.md`, `AGENT.md`, `GEMINI.md`.
@@ -52,21 +52,23 @@ Findings are warnings (exit 0) unless a structural error is also present (exit 1
 
 ## One source of truth
 
-[Builder.io](https://www.builder.io/blog/agents-md) says tools that do not read `AGENTS.md` yet can use a symlink:
+[Builder.io](https://www.builder.io/blog/agents-md) says a tool that does not read `AGENTS.md` yet can use a short pointer file. That is the main suggestion. A symlink is the optional extra, and the article does not show an `ln` command:
 
-```bash
-ln -sfn AGENTS.md CLAUDE.md
+```markdown
+# CLAUDE.md
+
+Strictly follow the rules in ./AGENTS.md
 ```
 
-The [agents.md](https://agents.md/) FAQ uses the same idea for the older filename:
+Claude Code's docs use an import, and tool-specific lines may follow it:
 
-```bash
-ln -s AGENTS.md AGENT.md
+```markdown
+@AGENTS.md
 ```
 
-`ln -sfn` works on macOS and Linux. `-n` replaces a symlink that is already there instead of writing inside its target. Run it from the directory that contains `AGENTS.md`.
+The [agents.md](https://agents.md/) FAQ shows a symlink for the older filename `AGENT.md`: `ln -s AGENTS.md AGENT.md`. `ln -sfn` is the macOS and Linux form that replaces an existing symlink. Run it from the directory that contains `AGENTS.md`.
 
-A regular `CLAUDE.md` or `AGENT.md` is a second copy and will drift. The validator warns and prints the `ln` command. It does not delete the copy. Merge any unique rules into `AGENTS.md` first, then replace the file with the symlink.
+A regular file that names `AGENTS.md` is a pointer, not a failure. A regular file that does not name it is a second copy and can drift. The validator warns and does not delete the copy. Merge any unique rules into `AGENTS.md` first, then either add a pointer line or replace the file with a symlink.
 
 Absent entrypoints are fine. Do not create them unless a tool in this repo still looks up that name.
 
@@ -76,4 +78,4 @@ Format-specific files such as `.cursorrules` are not symlinks. They are a differ
 
 - Do not add filler so a short file looks closer to 150 lines. Shorter is better when the commands and conventions are already there.
 - Do not execute repo commands from the validator. Confirm a command by reading the manifest (`package.json`, `Makefile`, `pyproject.toml`) or by running it yourself when you mean to.
-- Do not duplicate `AGENTS.md` into a tool file "for compatibility" when a symlink works.
+- Do not duplicate `AGENTS.md` into a tool file. Point at it, or symlink.

@@ -162,23 +162,13 @@ The cited sources do not publish a word band or a word cap. Measure lines with `
 | 150-300 lines | Complex projects | Acceptable | Still under the HumanLayer consensus ceiling; prefer moving detail out |
 | >=300 lines | Too long | Poor | HumanLayer: under 300 lines is best |
 
-Validator profiles use those rows:
-
-- `minimal: <=60 lines (warn above 60, error at 300)`
-- `standard: <=150 lines (warn above 150, error at 300)`
-- `monorepo-root: <=150 lines (warn above 150, error at 300)`
-- `monorepo-package: <=150 lines (warn above 150, error at 300)`
-- `auto: <=150 lines (warn above 150, error at 300)`
-
-Monorepo roots and packages share the universal budget. [agents.md](https://agents.md/) says to add a nested file per package (the closest file wins), not to make the root longer.
-
-Instruction count is separate from lines. HumanLayer cites about 150-200 instructions for the whole prompt, with a harness system prompt already using about 50. The validator warns when the file itself has more than 150 bullets and numbered steps.
+The validator states its two budgets in `SKILL.md`. Instruction count is separate from lines. HumanLayer cites about 150-200 instructions for the whole prompt, and a harness system prompt already uses about 50. That leaves about 100-150 for this file. The validator warns above 150 bullets and numbered steps, which is past that share.
 
 ### What each source actually says
 
 - **[agents.md](https://agents.md/)** — Markdown with no required fields. Cover the commands and conventions an agent needs. Nested files for monorepos. For an old `AGENT.md`, the FAQ says to rename and symlink: `ln -s AGENTS.md AGENT.md`. No line or word cap.
-- **[HumanLayer](https://www.humanlayer.dev/blog/writing-a-good-claude-md)** — The post says the same rules apply to `AGENTS.md`. WHAT, WHY, and HOW. Fewer instructions. Under 300 lines is the consensus and shorter is better. Progressive disclosure: point at other files instead of copying them. Do not auto-generate a long file.
-- **[Builder.io](https://www.builder.io/blog/agents-md)** — Keep it small, concrete, and scoped to repeated mistakes. Commands should be file-scoped when that is faster. `CLAUDE.md` can be a one-line pointer or, preferably here, a symlink to `AGENTS.md` so the copies cannot diverge.
+- **[HumanLayer](https://www.humanlayer.dev/blog/writing-a-good-claude-md)** — The post says the same rules apply to `AGENTS.md`. WHAT, WHY, and HOW. Fewer instructions. Under 300 lines is the consensus and shorter is better. Progressive disclosure: point at other files instead of copying them. Do not auto-generate the file. Do not put a style guide in it; use a linter. The validator only warns if a Code Style heading is missing, and it says to skip that heading when a linter already covers the rules.
+- **[Builder.io](https://www.builder.io/blog/agents-md)** — Keep it small, concrete, and scoped to repeated mistakes. Commands should be file-scoped when that is faster. The main way to point `CLAUDE.md` at `AGENTS.md` is a short file that says to follow `./AGENTS.md`. A symlink is the optional extra. The article does not show an `ln` command.
 
 ## Validation Checklist
 
