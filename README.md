@@ -23,7 +23,7 @@ AGENTS.md is the standard for AI agent context - a "README for agents" that prov
 
 - **Follow research-based best practices** from 60+ sources
 - **Use progressive disclosure** - core rules in main file, details in references
-- **Stay under length limits** - 335-535 words optimal for agent attention
+- **Stay under the cited line limits** - under 60 lines for a small repo, under 150 as the usual ideal, error at 300. No word target
 - **Work across all major AI coding tools** - Claude Code, Codex, Cursor, Aider
 
 ## Features
@@ -108,12 +108,14 @@ The script scans your project for:
 
 ### Phase 2: Choose Template
 
-| Template | Words | Lines | Best For |
-|----------|-------|-------|----------|
-| **Minimal** | 50-80 | <60 | Small projects, quick setup |
-| **Standard** | 100-150 | <150 | Most projects |
-| **Monorepo Root** | 80-120 | <100 | Multi-package root |
-| **Monorepo Package** | 60-100 | <80 | Package-specific |
+| Template | Clean lines | Best For |
+|----------|-------------|----------|
+| **Minimal** | <=60 (`--profile minimal`) | Small projects, quick setup |
+| **Standard** | <=150 (default) | Most projects |
+| **Monorepo Root** | <=150 (default) | Multi-package root |
+| **Monorepo Package** | <=150 (default) | Package-specific |
+
+Budgets are stated once in `SKILL.md` and in `scripts/validate-agents-md.sh --help`.
 
 ### Phase 3: Customize
 
@@ -132,10 +134,11 @@ Edit the generated AGENTS.md to add:
 ```
 
 **Validation checks:**
-- ✅ Length (335-535 words optimal, 800 max)
-- ✅ Required sections (Dev Setup, Build, Test, Code Style)
+- ✅ Lines (`wc -l`). Words are printed and not scored
+- ✅ Missing Dev Setup, Build, Test, or Code Style is a warning. agents.md requires no headings
 - ✅ No AI vocabulary triggers
-- ✅ Standard Markdown only
+- ✅ Standard Markdown, aside from CSS at-rules
+- ✅ `CLAUDE.md`, `AGENT.md`, and `GEMINI.md` are a symlink or a pointer file when present
 
 **Validation loop:**
 ```
@@ -211,11 +214,13 @@ Research shows AI agents follow ~150-200 instructions effectively. This tool use
 ### Validation Rules
 
 The tool checks for:
-- ✅ Length under 300 lines (warns at >150)
-- ✅ Required sections (Dev Setup, Testing, Code Style)
-- ✅ No AI vocabulary ("explore", "variety", "important", etc.)
+- ✅ Profile line budget, then an error at 300 lines (HumanLayer: under 300 is best)
+- ✅ Required sections (Dev Setup, Build, Test, Code Style)
+- ✅ No AI-vocabulary triggers (`delve`, `crucial`, `vibrant`, `pivotal`, and similar)
 - ✅ Standard Markdown only (no `@path` imports)
-- ⚠️ Word count 335-535 (optimal range)
+- ✅ Instruction-like lines (bullets and numbered steps) under 150
+
+There is no word target. Do not pad a short file.
 
 ### Actionable Errors
 
@@ -233,7 +238,7 @@ Not just "Validation failed" - you know exactly what to fix.
 ### Research Base
 
 This tool is built on research from:
-- [agents.md Official Spec](https://agents.md/) - 60k+ projects analyzed
+- [agents.md](https://agents.md/) - used by 60k+ open-source projects
 - [HumanLayer: Writing a Good CLAUDE.md](https://www.humanlayer.dev/blog/writing-a-good-claude-md)
 - [Builder.io: AGENTS.md Best Practices](https://www.builder.io/blog/agents-md)
 - Skill creation patterns - Progressive disclosure, validation loops
@@ -247,7 +252,8 @@ agents-md-creator/
 ├── scripts/
 │ ├── gather-context.sh # Detect project type and structure
 │ ├── interview.sh # Interactive preference gathering
-│ └── validate-agents-md.sh # Length and structure validation
+│ ├── validate-agents-md.sh # Length and structure validation
+│ └── audit-agents-md.sh # Drift audit (paths, scripts, duplicates)
 ├── templates/
 │ ├── minimal.md # <60 lines
 │ ├── standard.md # <150 lines
@@ -261,6 +267,7 @@ agents-md-creator/
  ├── patterns.md # Common AGENTS.md patterns
  ├── agent-quirks.md # Tool-specific behaviors
  ├── workflow-patterns.md # Validation loops, checklists
+ ├── maintenance.md # Surgical updates and audit
  └── examples/ # Real AGENTS.md files
  ├── node-api.md # Node.js REST API example
  ├── react-frontend.md # React dashboard example
@@ -282,7 +289,7 @@ The generated AGENTS.md files work with:
 
 Real AGENTS.md files in `references/examples/`:
 
-**Node.js API** (92 words)
+**Node.js API**
 ```markdown
 # Example API
 
@@ -304,7 +311,7 @@ Node.js/TypeScript REST API for business logic. PostgreSQL + Redis.
 - Single quotes, no semicolons
 ```
 
-**React Frontend** (78 words) and **Go CLI** (87 words) also available.
+**React Frontend** and **Go CLI** are in the same folder.
 
 ## Contributing
 

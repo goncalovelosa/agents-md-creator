@@ -1,17 +1,22 @@
 ---
 name: agents-md-creator
 description: |
-  Create and maintain AGENTS.md files for AI coding agents. Use when: (1) 
-  Creating AGENTS.md for new projects, (2) Updating existing AGENTS.md files,
-  (3) Setting up AI context for Claude Code/Codex/Cursor/Aider, (4) Migrating
-  from .cursorrules or CLAUDE.md to AGENTS.md standard, (5) Consolidating
-  multiple AI config files. Detects project structure, generates optimized
-  files with progressive disclosure, validates against best practices.
+  Create, audit, and maintain AGENTS.md files for AI coding agents. Use when:
+  (1) Creating AGENTS.md for new projects, (2) Surgically updating an existing
+  AGENTS.md when commands, paths, or conventions change, (3) Auditing drift
+  (stale commands, missing paths, duplicate or contradictory rules, bloated
+  sections), (4) Checking that CLAUDE.md, AGENT.md, or GEMINI.md points at AGENTS.md
+  to AGENTS.md, (5) Setting up context for Claude Code/Codex/Cursor/Aider,
+  (6) Migrating from .cursorrules or CLAUDE.md. Detects project structure,
+  generates files with progressive disclosure, and validates against the
+  line limits in the cited sources.
 ---
 
 # AGENTS.md Creator
 
-Generate optimized AGENTS.md files for AI coding agents.
+Generate and maintain AGENTS.md files for AI coding agents.
+
+If `AGENTS.md` already exists, use [Maintenance & Audit](#maintenance--audit). Do not copy a template over it.
 
 ## Workflow Checklist
 
@@ -58,12 +63,19 @@ Generate → Validate → Fix → Validate → Repeat until ✅
 
 ## Templates
 
-| Template | Words | Lines | Best For |
-|----------|-------|-------|----------|
-| `minimal.md` | 50-80 | <60 | Small projects, quick setup |
-| `standard.md` | 100-150 | <150 | Most projects |
-| `monorepo-root.md` | 80-120 | <100 | Multi-package root |
-| `monorepo-package.md` | 60-100 | <80 | Package-specific |
+| Template | Clean lines | Best For |
+|----------|-------------|----------|
+| `minimal.md` | <=60 (`--profile minimal`) | Small projects, quick setup |
+| `standard.md` | <=150 (default) | Most projects |
+| `monorepo-root.md` | <=150 (default) | Multi-package root |
+| `monorepo-package.md` | <=150 (default) | Package-specific |
+
+Two budgets, also printed by `scripts/validate-agents-md.sh --help`:
+
+- `default: <=150 lines (warn above 150, error at 300)`
+- `minimal: <=60 lines (warn above 60, error at 300)`
+
+[agents.md](https://agents.md/) uses a nested file per package. That does not need a third line budget. There is no word target. Do not pad.
 
 **Selection guide:**
 - Single project with <10 files → `minimal.md`
@@ -104,15 +116,19 @@ Interactive prompts for customization:
 
 ### validate-agents-md.sh
 
-Validates against best practices:
-- ✅ Length (335-535 words optimal)
-- ✅ Required sections (Dev Setup, Build, Test, Code Style)
+Validates against the cited line limits:
+- ✅ Lines (`wc -l`). Words are printed and not scored
+- ✅ Bullets and numbered steps. The file's share is about 100-150 instructions
+- ✅ Dev Setup, Build, Test, and Code Style are warnings if missing. agents.md requires no headings. HumanLayer says not to spend the file on style rules a linter can enforce
 - ✅ No AI vocabulary triggers
-- ✅ Standard Markdown only
-- ✅ Actionable error messages
+- ✅ Tool file imports (`@path`, `@file.md`) outside code fences. CSS `@import` / `@include` are ignored
+- ✅ `CLAUDE.md`, `AGENT.md`, and `GEMINI.md` are a symlink or a pointer/import file when present
+- ✅ Actionable messages
 
 ```bash
 ./scripts/validate-agents-md.sh AGENTS.md
+./scripts/validate-agents-md.sh --profile minimal AGENTS.md
+./scripts/audit-agents-md.sh AGENTS.md
 ```
 
 **Exit codes:**
@@ -123,13 +139,15 @@ Validates against best practices:
 
 ### Length Guidelines
 
-Research shows AI agents follow ~150-200 instructions effectively.
+The sources limit **lines and instructions**, not words. None of them define a fixed word band.
 
-- **Optimal:** 335-535 words
-- **Maximum:** 800 words (hard limit)
-- **Reason:** Longer files get ignored
+- [HumanLayer](https://www.humanlayer.dev/blog/writing-a-good-claude-md) (applies the same rules to `AGENTS.md`): frontier models follow about 150-200 instructions, and a coding-agent system prompt already uses about 50 of them. Consensus is **under 300 lines**, shorter is better, and their own root file is **under 60 lines**. Less instruction text is better. Task-specific detail belongs in other files.
+- [agents.md](https://agents.md/): no required headings and no length number. Nested `AGENTS.md` files cover monorepo packages. The closest file wins.
+- [Builder.io](https://www.builder.io/blog/agents-md): keep the file small and scoped. Grow it when a repeated mistake shows up, not to fill a quota.
 
-**If too long:** Move detailed docs to `references/` folder.
+The validator uses the two budgets above. It warns when bullets and numbered steps go past 150. That is the top of this file's share: about 150-200 instructions for the whole prompt, minus about 50 already used by a harness prompt, leaves about 100-150 here.
+
+**If too long:** move detailed docs to `references/` and leave a short rule plus a link. Do not add filler.
 
 ### Progressive Disclosure
 
@@ -173,9 +191,9 @@ Every AGENTS.md should have:
 
 Real AGENTS.md files for reference:
 
-- `references/examples/node-api.md` - Node.js REST API (92 words)
-- `references/examples/react-frontend.md` - React dashboard (78 words)
-- `references/examples/go-cli.md` - Go CLI tool (87 words)
+- `references/examples/node-api.md` - Node.js REST API
+- `references/examples/react-frontend.md` - React dashboard
+- `references/examples/go-cli.md` - Go CLI tool
 
 ## Validation Patterns
 
@@ -183,7 +201,9 @@ Real AGENTS.md files for reference:
 
 | Error | Solution |
 |-------|----------|
-| Too long (>800 words) | Move API docs to `references/api-guide.md` |
+| Over 300 lines | Move task guides to `references/` and leave a link |
+| Above the profile line range | Same fix. Do not pad the short profiles up to the ceiling |
+| More than 150 bullets or numbered steps | Move task-specific steps to `references/` |
 | Missing: Dev Setup | Add `## Dev Setup` with install command |
 | Missing: Testing | Add `## Testing` with test command |
 | AI vocabulary detected | Replace "delve" → "explore", "crucial" → "important" |
@@ -202,6 +222,26 @@ Validation errors are actionable:
 
 **Not:** "Validation failed" (vague, unhelpful)
 
+## Maintenance & Audit
+
+Use this when `AGENTS.md` already exists. Keep its headings and the rules that are still true. Do not regenerate from a template.
+
+- [ ] **1. Audit:** `scripts/audit-agents-md.sh AGENTS.md` (add `--profile minimal` for a small repo)
+- [ ] **2. Refresh context if the stack changed:** `scripts/gather-context.sh [project-path]`
+- [ ] **3. Patch facts in place:** commands, paths, directories, conventions. Leave the rest of the section alone
+- [ ] **4. Fix drift the audit actually reports:** a missing file path, a package.json script name taken from a code span, a duplicate heading or bullet, or a bullet that says to do something and another that says not to. Do not delete scoped packages, globs, or `@/` aliases
+- [ ] **5. Un-bloat:** a section over 60 lines becomes a short rule plus a link under `references/`
+- [ ] **6. One source of truth:** `AGENTS.md` is canonical. `CLAUDE.md`, `AGENT.md`, or `GEMINI.md` may be a symlink, or a pointer/import file that names `AGENTS.md` (Claude Code: `@AGENTS.md`, with any tool-specific lines below; Builder.io's main suggestion is one line that says to follow `./AGENTS.md`; a symlink is optional). A second copy that never names `AGENTS.md` can drift. The script only reports; it does not delete
+- [ ] **7. Re-validate** until the command exits 0
+- [ ] **8. Commit** the file and the symlink
+
+```bash
+# Optional. A pointer file is enough. From the directory that contains AGENTS.md:
+ln -sfn AGENTS.md CLAUDE.md
+```
+
+`ln -sfn` is the same on macOS and Linux. Details, including what the audit checks and what it refuses to run, are in `references/maintenance.md`.
+
 ## Compatibility
 
 Works with all AI coding agents:
@@ -216,7 +256,7 @@ Works with all AI coding agents:
 ## Research Base
 
 Built on research from:
-- [agents.md](https://agents.md/) - 60k+ projects analyzed
+- [agents.md](https://agents.md/) - used by 60k+ open-source projects
 - [HumanLayer](https://www.humanlayer.dev/blog/writing-a-good-claude-md) - AI instruction limits
 - [Builder.io](https://www.builder.io/blog/agents-md) - Best practices
 - Skill creation patterns - Progressive disclosure, validation loops
@@ -232,4 +272,5 @@ See `references/best-practices.md` for full synthesis.
 - `patterns.md` - Common AGENTS.md patterns
 - `agent-quirks.md` - Tool-specific behaviors
 - `workflow-patterns.md` - Validation loops, checklists
+- `maintenance.md` - Surgical updates, audit, symlinks
 - `examples/` - Real AGENTS.md files

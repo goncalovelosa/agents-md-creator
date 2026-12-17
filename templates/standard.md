@@ -121,12 +121,12 @@ Types: feat, fix, docs, style, refactor, test, chore
 ### Common Issues
 
 **[Issue 1]**
-- Cause: [reason]
-- Fix: [solution]
+- Cause: [reason 1]
+- Fix: [solution 1]
 
 **[Issue 2]**
-- Cause: [reason]
-- Fix: [solution]
+- Cause: [reason 2]
+- Fix: [solution 2]
 
 ## Resources
 

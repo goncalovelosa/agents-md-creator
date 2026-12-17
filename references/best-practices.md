@@ -153,12 +153,22 @@ Recommended order (by priority):
 
 ## Length Guidelines
 
-| Length | Use Case | Quality |
-|--------|----------|---------|
-| <60 lines | Simple projects, single purpose | Excellent |
-| 60-150 lines | Standard projects | Good |
-| 150-300 lines | Complex projects | Acceptable |
-| >300 lines | Too long | Poor |
+The cited sources do not publish a word band or a word cap. Measure lines with `wc -l`. Print `wc -w` if useful. Do not add words or lines to hit a number.
+
+| Length | Use Case | Quality | Why |
+|--------|----------|---------|-----|
+| <60 lines | Simple projects, single purpose | Excellent | HumanLayer's own root file is under 60 lines |
+| 60-150 lines | Standard projects | Good | Universal ideal in this skill, still inside the under-300 consensus |
+| 150-300 lines | Complex projects | Acceptable | Still under the HumanLayer consensus ceiling; prefer moving detail out |
+| >=300 lines | Too long | Poor | HumanLayer: under 300 lines is best |
+
+The validator states its two budgets in `SKILL.md`. Instruction count is separate from lines. HumanLayer cites about 150-200 instructions for the whole prompt, and a harness system prompt already uses about 50. That leaves about 100-150 for this file. The validator warns above 150 bullets and numbered steps, which is past that share.
+
+### What each source actually says
+
+- **[agents.md](https://agents.md/)** — Markdown with no required fields. Cover the commands and conventions an agent needs. Nested files for monorepos. For an old `AGENT.md`, the FAQ says to rename and symlink: `ln -s AGENTS.md AGENT.md`. No line or word cap.
+- **[HumanLayer](https://www.humanlayer.dev/blog/writing-a-good-claude-md)** — The post says the same rules apply to `AGENTS.md`. WHAT, WHY, and HOW. Fewer instructions. Under 300 lines is the consensus and shorter is better. Progressive disclosure: point at other files instead of copying them. Do not auto-generate the file. Do not put a style guide in it; use a linter. The validator only warns if a Code Style heading is missing, and it says to skip that heading when a linter already covers the rules.
+- **[Builder.io](https://www.builder.io/blog/agents-md)** — Keep it small, concrete, and scoped to repeated mistakes. Commands should be file-scoped when that is faster. The main way to point `CLAUDE.md` at `AGENTS.md` is a short file that says to follow `./AGENTS.md`. A symlink is the optional extra. The article does not show an `ln` command.
 
 ## Validation Checklist
 
@@ -216,12 +226,12 @@ Before finalizing AGENTS.md:
 
 ## Templates Summary
 
-| Template | Lines | Use Case |
-|----------|-------|----------|
-| Minimal | <60 | Simple projects |
-| Standard | <150 | Most projects |
-| Monorepo Root | <100 | Monorepo root |
-| Monorepo Package | <80 | Individual packages |
+| Template | Clean lines | Use Case |
+|----------|-------------|----------|
+| Minimal | <=60 | Simple projects |
+| Standard | <=150 | Most projects |
+| Monorepo Root | <=150 | Monorepo root map |
+| Monorepo Package | <=150 | Individual packages |
 
 ## Next Steps
 

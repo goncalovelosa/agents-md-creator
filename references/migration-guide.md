@@ -156,7 +156,19 @@ After (AGENTS.md):
        detailed-guide.md (from CLAUDE.md)
      ```
 
-4. **Delete:** Remove CLAUDE.md
+4. **Single source of truth:** `AGENTS.md` is canonical. If a tool still opens `CLAUDE.md`, point that file at `AGENTS.md` after any unique rules are merged. Do not keep a second copy of the rules.
+
+   Builder.io's main suggestion is a short pointer, not a symlink (the article does not show `ln`):
+
+   ```markdown
+   # CLAUDE.md
+
+   Strictly follow the rules in ./AGENTS.md
+   ```
+
+   Claude Code can import the file and keep tool-specific lines below: `@AGENTS.md`.
+
+   A symlink is optional. The [agents.md](https://agents.md/) FAQ uses one for the older filename: `ln -s AGENTS.md AGENT.md`.
 
 **Example:**
 
@@ -274,10 +286,18 @@ cat .cursorrules CLAUDE.md .windsurfrules copilot-instructions.md > combined.txt
 - Move detailed content
 - Keep main file <300 lines
 
-**Step 6: Delete old files**
+**Step 6: Remove duplicate copies**
+
+Delete format-specific files after their unique rules are in `AGENTS.md`. Point tool entrypoints at `AGENTS.md` so they cannot drift.
 
 ```bash
-rm .cursorrules CLAUDE.md .windsurfrules copilot-instructions.md
+rm .cursorrules .windsurfrules copilot-instructions.md
+```
+
+Then make `CLAUDE.md` a pointer (see above) or, if you prefer a symlink:
+
+```bash
+ln -sfn AGENTS.md CLAUDE.md
 ```
 
 ## Testing Migration
@@ -357,7 +377,7 @@ rm -rf .backup
 - [ ] Validate AGENTS.md (<300 lines)
 - [ ] Test with target agents
 - [ ] Backup old files
-- [ ] Delete old files
+- [ ] Point CLAUDE.md and AGENT.md at AGENTS.md (pointer file or symlink)
 - [ ] Commit migration
 
 ## Post-Migration

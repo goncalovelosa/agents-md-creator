@@ -2,6 +2,10 @@
 
 This guide explains how to use each template and what the placeholders mean.
 
+## Length
+
+`templates/minimal.md` is for `--profile minimal` (60 lines). The other templates use the default (150 lines). Both error at 300 lines. There is no word target and no profile marker in the template. Do not pad a filled template to look longer. See `SKILL.md`.
+
 ## Available Templates
 
 ### 1. Minimal Template
