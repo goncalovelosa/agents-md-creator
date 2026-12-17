@@ -242,6 +242,34 @@ Just a paragraph and nothing else worth validating here today.
 EOF
 assert_warn "missing sections" "Missing: Dev Setup" "$VALIDATE" "$TMP/nosection.md"
 
+# A section needs a real heading: whole words only, and not a comment in a code block.
+cat > "$TMP/lookalike.md" <<'EOF'
+# Demo
+
+## Latest rebuilds
+Notes about the newest release.
+
+```bash
+## Dev Setup, Build, Test, Code Style
+make all
+```
+EOF
+run_cmd "$VALIDATE" "$TMP/lookalike.md"
+for section in "Dev Setup" "Build" "Test" "Code Style"; do
+    case "$CMD_OUT" in
+        *"Missing: $section"*) ok "lookalike heading does not count as $section" ;;
+        *) fail "lookalike heading counted as $section" "$CMD_OUT" ;;
+    esac
+done
+
+write_base "$TMP/underscore.md"
+printf '\nPrefix unused arguments with an underscore.\n' >> "$TMP/underscore.md"
+assert_clean "underscore is ordinary technical vocabulary" "$VALIDATE" "$TMP/underscore.md"
+
+write_base "$TMP/filler.md"
+printf '\nIt is crucial to delve into the logs.\n' >> "$TMP/filler.md"
+assert_warn "filler vocabulary warns" "crucial" "$VALIDATE" "$TMP/filler.md"
+
 assert_exit "missing file" "File not found" "$VALIDATE" "$TMP/no-such-file.md"
 ln -s "$TMP/no-such-file.md" "$TMP/broken-agents.md"
 assert_exit "broken AGENTS.md symlink" "Broken symlink" "$VALIDATE" "$TMP/broken-agents.md"

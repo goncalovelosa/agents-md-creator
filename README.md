@@ -21,7 +21,7 @@ This means you repeat the same instructions. Every. Single. Session.
 
 AGENTS.md is the standard for AI agent context - a "README for agents" that provides everything they need to work effectively on your project. This tool generates optimized AGENTS.md files that:
 
-- **Follow research-based best practices** from 60+ sources
+- **Follow the three cited sources** - agents.md, HumanLayer, and Builder.io
 - **Use progressive disclosure** - core rules in main file, details in references
 - **Stay under the cited line limits** - under 60 lines for a small repo, under 150 as the usual ideal, error at 300. No word target
 - **Work across all major AI coding tools** - Claude Code, Codex, Cursor, Aider
@@ -33,7 +33,7 @@ AGENTS.md is the standard for AI agent context - a "README for agents" that prov
 - ✅ **Validation Built-In** - Actionable error messages with specific solutions
 - 🎯 **Progressive Disclosure** - Keeps root file slim, moves details to references/
 - 🔧 **Migration Support** - Consolidates.cursorrules, CLAUDE.md, and other tool-specific files
-- 📚 **Research-Based** - Built on analysis of 60+ sources on AI agent behavior
+- 📚 **Source-Based** - Every limit traces to agents.md, HumanLayer, or Builder.io
 - 💡 **Workflow Guidance** - Checklists and validation loops ensure quality
 
 ## Installation

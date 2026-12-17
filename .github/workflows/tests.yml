@@ -1,0 +1,29 @@
+name: tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-26.04, macos-26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+      # /bin/bash is 3.2 on macOS, the oldest bash the scripts support.
+      - name: Tests
+        run: /bin/bash tests/test-validate-agents-md.sh
+      - name: Tests (LC_ALL=C)
+        run: LC_ALL=C /bin/bash tests/test-validate-agents-md.sh

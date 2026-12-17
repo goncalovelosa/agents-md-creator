@@ -253,9 +253,21 @@ fi
 
 echo ""
 echo "📋 Section Check:"
+# A section is a heading (## or deeper) outside code fences that contains the
+# name as whole words. "Testing" and "Tests" count as Test; "Latest" does not.
+has_section() {
+    awk -v want="$1" '
+        BEGIN { pattern = "(^|[^a-z])" tolower(want) "(s|ing)?([^a-z]|$)" }
+        /^[ \t]*(```|~~~)/ { fence = !fence; next }
+        fence || !/^##+[ \t]/ { next }
+        tolower($0) ~ pattern { found = 1 }
+        END { exit !found }
+    ' "$AGENTS_FILE"
+}
+
 REQUIRED_SECTIONS=("Dev Setup" "Build" "Test" "Code Style")
 for section in "${REQUIRED_SECTIONS[@]}"; do
-    if grep -qi "## .*$section" "$AGENTS_FILE"; then
+    if has_section "$section"; then
         echo -e "   ${GREEN}✅ $section${NC}"
     else
         echo -e "   ${YELLOW}⚠️  Missing: $section${NC}"
@@ -282,7 +294,7 @@ done
 echo ""
 echo "🔍 Quality Check:"
 
-AI_WORDS=("delve" "tapestry" "crucial" "vibrant" "pivotal" "underscore" "intricate" "testament")
+AI_WORDS=("delve" "tapestry" "crucial" "vibrant" "pivotal" "intricate" "testament")
 FOUND_AI=""
 for word in "${AI_WORDS[@]}"; do
     if grep -E -qi "(^|[^A-Za-z])${word}([^A-Za-z]|$)" "$AGENTS_FILE"; then
@@ -297,7 +309,7 @@ done
 if [ -n "$FOUND_AI" ]; then
     echo -e "   ${YELLOW}⚠️  AI vocabulary detected${NC}"
     echo "      Found: $FOUND_AI"
-    echo "      These words trigger AI detectors."
+    echo "      Filler. Plain words are shorter and clearer."
     echo "      Replacements:"
     echo "        delve → explore"
     echo "        crucial → important"

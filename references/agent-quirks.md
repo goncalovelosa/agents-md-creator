@@ -100,10 +100,7 @@ To create an AGENTS.md that works well with all agents:
 
 ## Choosing the Right Length
 
-| Agent Type | Optimal Length | Max Length |
-|------------|----------------|------------|
-| Codex-like | <100 lines | 200 lines |
-| Universal | <150 lines | 300 lines |
+One budget for every agent: under 150 lines, error at 300. The cited sources give no per-agent line limits.
 
 ## When to Use Agent-Specific Files
 
