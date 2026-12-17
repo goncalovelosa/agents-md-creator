@@ -1,14 +1,14 @@
 # AGENTS.md Best Practices
 
-Research synthesis from agents.md specification, HumanLayer, Builder.io, and production testing.
+Synthesis of the agents.md specification, HumanLayer, and Builder.io.
 
 ## Instruction-Following Limits
 
-**Key Finding:** LLMs follow approximately 150-200 instructions effectively.
+**Key finding ([HumanLayer](https://www.humanlayer.dev/blog/writing-a-good-claude-md)):** frontier thinking models follow about 150-200 instructions with reasonable consistency.
 
-- GPT-4 class: ~200 instructions
-- Smaller models: ~100-150 instructions
-- Beyond limit: Instructions get ignored or forgotten
+- A coding-agent system prompt already uses about 50 of them
+- Smaller and non-thinking models follow fewer. The post gives no number
+- As the count grows, the model does not drop the last rules first. It follows all of them less
 
 **Implication:** Keep AGENTS.md under 300 lines, ideally under 150.
 
@@ -215,14 +215,6 @@ Before finalizing AGENTS.md:
 3. **Builder.io Blog**
    - Practical implementation tips
    - Common patterns
-
-4. **InfoQ Analysis**
-   - Value assessment
-   - Industry adoption
-
-5. **Production Testing**
-   - 10+ agents tested
-   - Real-world validation
 
 ## Templates Summary
 

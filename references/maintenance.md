@@ -38,7 +38,7 @@ Always on, even without `--audit`:
 - Line count against the profile (`wc -l`). Words are printed and not scored.
 - Bullets and numbered steps. HumanLayer cites about 150-200 instructions for the whole prompt, and a harness prompt already uses about 50. That leaves about 100-150 for this file. The check warns above 150.
 - Required sections this skill generates: Dev Setup, Build, Test, Code Style. The agents.md spec itself requires no headings.
-- AI-vocabulary triggers and `@path` / `@import` / `@include`.
+- AI-vocabulary filler and `@file.md` imports in prose.
 - Entrypoints beside the file: `CLAUDE.md`, `AGENT.md`, `GEMINI.md`.
 
 With `--audit`:
