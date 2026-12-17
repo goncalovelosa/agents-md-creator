@@ -1,3 +1,4 @@
+<!-- agents-md-profile: standard -->
 # Taskmaster CLI
 
 Go CLI tool for task management. SQLite storage, Cobra framework.
@@ -9,12 +10,15 @@ go mod download
 go run ./cmd/taskmaster  # Runs CLI
 ```
 
-## Commands
+## Build
 
 - **Build:** `go build -o taskmaster ./cmd/taskmaster`
+- **Install:** `go install ./cmd/taskmaster`
+
+## Testing
+
 - **Test:** `go test ./...`
 - **Lint:** `golangci-lint run`
-- **Install:** `go install ./cmd/taskmaster`
 
 ## Code Style
 

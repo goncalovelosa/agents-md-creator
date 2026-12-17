@@ -1,10 +1,12 @@
+<!-- agents-md-profile: minimal -->
 # [PROJECT_NAME]
 
 ## Dev Setup
 - Install: `[package-manager] install`
 - Dev: `[package-manager] dev`
+
+## Build
 - Build: `[package-manager] build`
-- Test: `[package-manager] test`
 
 ## Code Style
 - [Language/framework] conventions
@@ -12,6 +14,7 @@
 - [Key pattern preference]
 
 ## Testing
+- Test: `[package-manager] test`
 - Run tests before committing
 - Add tests for new features
 

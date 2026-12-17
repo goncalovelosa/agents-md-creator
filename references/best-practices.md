@@ -153,12 +153,32 @@ Recommended order (by priority):
 
 ## Length Guidelines
 
-| Length | Use Case | Quality |
-|--------|----------|---------|
-| <60 lines | Simple projects, single purpose | Excellent |
-| 60-150 lines | Standard projects | Good |
-| 150-300 lines | Complex projects | Acceptable |
-| >300 lines | Too long | Poor |
+The cited sources do not publish a word band or a word cap. Measure lines with `wc -l`. Print `wc -w` if useful. Do not add words or lines to hit a number.
+
+| Length | Use Case | Quality | Why |
+|--------|----------|---------|-----|
+| <60 lines | Simple projects, single purpose | Excellent | HumanLayer's own root file is under 60 lines |
+| 60-150 lines | Standard projects | Good | Universal ideal in this skill, still inside the under-300 consensus |
+| 150-300 lines | Complex projects | Acceptable | Still under the HumanLayer consensus ceiling; prefer moving detail out |
+| >=300 lines | Too long | Poor | HumanLayer: under 300 lines is best |
+
+Validator profiles use those rows:
+
+- `minimal: <=60 lines (warn above 60, error at 300)`
+- `standard: <=150 lines (warn above 150, error at 300)`
+- `monorepo-root: <=150 lines (warn above 150, error at 300)`
+- `monorepo-package: <=150 lines (warn above 150, error at 300)`
+- `auto: <=150 lines (warn above 150, error at 300)`
+
+Monorepo roots and packages share the universal budget. [agents.md](https://agents.md/) says to add a nested file per package (the closest file wins), not to make the root longer.
+
+Instruction count is separate from lines. HumanLayer cites about 150-200 instructions for the whole prompt, with a harness system prompt already using about 50. The validator warns when the file itself has more than 150 bullets and numbered steps.
+
+### What each source actually says
+
+- **[agents.md](https://agents.md/)** — Markdown with no required fields. Cover the commands and conventions an agent needs. Nested files for monorepos. For an old `AGENT.md`, the FAQ says to rename and symlink: `ln -s AGENTS.md AGENT.md`. No line or word cap.
+- **[HumanLayer](https://www.humanlayer.dev/blog/writing-a-good-claude-md)** — The post says the same rules apply to `AGENTS.md`. WHAT, WHY, and HOW. Fewer instructions. Under 300 lines is the consensus and shorter is better. Progressive disclosure: point at other files instead of copying them. Do not auto-generate a long file.
+- **[Builder.io](https://www.builder.io/blog/agents-md)** — Keep it small, concrete, and scoped to repeated mistakes. Commands should be file-scoped when that is faster. `CLAUDE.md` can be a one-line pointer or, preferably here, a symlink to `AGENTS.md` so the copies cannot diverge.
 
 ## Validation Checklist
 
@@ -216,12 +236,12 @@ Before finalizing AGENTS.md:
 
 ## Templates Summary
 
-| Template | Lines | Use Case |
-|----------|-------|----------|
-| Minimal | <60 | Simple projects |
-| Standard | <150 | Most projects |
-| Monorepo Root | <100 | Monorepo root |
-| Monorepo Package | <80 | Individual packages |
+| Template | Clean lines | Use Case |
+|----------|-------------|----------|
+| Minimal | <=60 | Simple projects |
+| Standard | <=150 | Most projects |
+| Monorepo Root | <=150 | Monorepo root map |
+| Monorepo Package | <=150 | Individual packages |
 
 ## Next Steps
 

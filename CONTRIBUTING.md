@@ -44,8 +44,8 @@ Enhancement suggestions are welcome! Please include:
 git clone https://github.com/your-username/agents-md-creator.git
 cd agents-md-creator
 
-# Run tests
-python3 scripts/validate-agents-md.sh test
+# Run validator tests
+bash tests/test-validate-agents-md.sh
 
 # Test gather-context
 ./scripts/gather-context.sh /path/to/test/project

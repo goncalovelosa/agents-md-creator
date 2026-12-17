@@ -156,7 +156,13 @@ After (AGENTS.md):
        detailed-guide.md (from CLAUDE.md)
      ```
 
-4. **Delete:** Remove CLAUDE.md
+4. **Single source of truth:** `AGENTS.md` is canonical. If a tool still opens `CLAUDE.md`, replace that file with a symlink after any unique rules are merged. Do not keep a second copy.
+
+   ```bash
+   ln -sfn AGENTS.md CLAUDE.md
+   ```
+
+   [Builder.io](https://www.builder.io/blog/agents-md) shows this symlink. The [agents.md](https://agents.md/) FAQ uses the same pattern for `AGENT.md`: `ln -s AGENTS.md AGENT.md`.
 
 **Example:**
 
@@ -274,10 +280,14 @@ cat .cursorrules CLAUDE.md .windsurfrules copilot-instructions.md > combined.txt
 - Move detailed content
 - Keep main file <300 lines
 
-**Step 6: Delete old files**
+**Step 6: Remove duplicate copies**
+
+Delete format-specific files after their unique rules are in `AGENTS.md`. Keep tool entrypoints as symlinks so they cannot drift.
 
 ```bash
-rm .cursorrules CLAUDE.md .windsurfrules copilot-instructions.md
+rm .cursorrules .windsurfrules copilot-instructions.md
+ln -sfn AGENTS.md CLAUDE.md
+ln -sfn AGENTS.md AGENT.md
 ```
 
 ## Testing Migration
@@ -357,7 +367,7 @@ rm -rf .backup
 - [ ] Validate AGENTS.md (<300 lines)
 - [ ] Test with target agents
 - [ ] Backup old files
-- [ ] Delete old files
+- [ ] Replace tool entrypoints with symlinks to AGENTS.md (`CLAUDE.md`, `AGENT.md`)
 - [ ] Commit migration
 
 ## Post-Migration

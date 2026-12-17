@@ -1,3 +1,4 @@
+<!-- agents-md-profile: monorepo-root -->
 # [MONOREPO_NAME]
 
 ## Overview

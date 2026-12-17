@@ -184,6 +184,23 @@ fi
 
 **Validation loop:** "Only execute final fill when validation passes"
 
+## Maintenance Loop
+
+**The Pattern:**
+```
+Audit → Patch the stale fact → Validate → Repeat until ✅
+```
+
+Use this when `AGENTS.md` already exists. Do not copy a template over the file.
+
+```bash
+./scripts/audit-agents-md.sh AGENTS.md
+```
+
+The audit reports stale paths, package.json script names, duplicate or contradictory bullets, sections over 60 lines, and tool entrypoints that are copies instead of symlinks. It does not edit the file or run the project's build.
+
+**Key rule:** change the command, path, or convention that drifted. Leave headings and still-true rules in place.
+
 ## Implementation Checklist
 
 When creating a skill, ensure:
