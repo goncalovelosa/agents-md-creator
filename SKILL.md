@@ -5,8 +5,8 @@ description: |
   (1) Creating AGENTS.md for new projects, (2) Surgically updating an existing
   AGENTS.md when commands, paths, or conventions change, (3) Auditing drift
   (stale commands, missing paths, duplicate or contradictory rules, bloated
-  sections), (4) Checking that CLAUDE.md, AGENT.md, or GEMINI.md points at AGENTS.md
-  to AGENTS.md, (5) Setting up context for Claude Code/Codex/Cursor/Aider,
+  sections), (4) Checking that CLAUDE.md, AGENT.md, or GEMINI.md points at
+  AGENTS.md, (5) Setting up context for Claude Code/Codex/Cursor/Aider,
   (6) Migrating from .cursorrules or CLAUDE.md. Detects project structure,
   generates files with progressive disclosure, and validates against the
   line limits in the cited sources.
