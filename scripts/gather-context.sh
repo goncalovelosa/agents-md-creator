@@ -35,9 +35,9 @@ done
 cd "$PROJECT_PATH" 2>/dev/null || {
     echo "❌ Error: Directory not found"
     echo "   Path: $PROJECT_PATH"
-   Solution: Verify path exists"
-   Example: ./scripts/gather-context.sh /path/to/project"
-   exit 1
+    echo "   Solution: Verify path exists"
+    echo "   Example: ./scripts/gather-context.sh /path/to/project"
+    exit 1
 }
 
 # Initialize context object for JSON output
@@ -295,7 +295,7 @@ CONTEXT=$(echo "$CONTEXT" | jq --argjson cicd "$CICD" '.ciCd = $cicd')
 detect_scripts() {
     local scripts="{}"
 
-    if [ -f "package.json" ] && [ "$STRUCTURE" != "monorepo" ]; then
+    if [ -f "package.json" ]; then
         scripts=$(cat package.json | jq '.scripts // {}' 2>/dev/null || echo "{}")
     fi
 
@@ -364,13 +364,14 @@ else
         echo ""
     fi
 
-    # Monorepo packages
-    if [ "$STRUCTURE" = "monorepo" ] && [ -d "packages" ]; then
-        echo "## Packages"
-        for pkg in packages/*/; do
+    # Monorepo workspaces
+    if [ "$STRUCTURE" = "monorepo" ]; then
+        echo "## Workspaces"
+        for pkg in apps/*/ packages/*/; do
+            pkg=${pkg%/}
             if [ -f "$pkg/package.json" ]; then
-                NAME=$(cat "$pkg/package.json" | jq -r '.name' 2>/dev/null || basename "$pkg")
-                echo "- $NAME"
+                NAME=$(jq -r '.name // empty' "$pkg/package.json" 2>/dev/null || true)
+                echo "- ${NAME:-$(basename "$pkg")} ($pkg)"
             fi
         done
         echo ""

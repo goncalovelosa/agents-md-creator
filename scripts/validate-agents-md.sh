@@ -453,13 +453,23 @@ if [ "$AUDIT" -eq 1 ]; then
     # shellcheck disable=SC2064
     trap 'rm -rf "'"$WORK"'" || true' EXIT
 
+    # A tool writes the lines between <!-- BEGIN:x --> and <!-- END:x -->, and
+    # their paths can be relative to that tool's package. A block that never
+    # ends is checked like the rest.
+    awk '
+        /^<!-- BEGIN:/ && !block { block = 1; held = "" }
+        block { held = held $0 "\n"; if (/^<!-- END:/) { block = 0; held = "" } next }
+        { print }
+        END { printf "%s", held }
+    ' "$AGENTS_FILE" > "$WORK/own"
+
     : > "$WORK/links"
     : > "$WORK/ticks"
-    links=$(grep -oE '\[[^]]*\]\([^)[:space:]]+\)' "$AGENTS_FILE" || true)
+    links=$(grep -oE '\[[^]]*\]\([^)[:space:]]+\)' "$WORK/own" || true)
     if [ -n "$links" ]; then
         printf '%s\n' "$links" | sed -E 's/.*\]\(([^)]+)\).*/\1/' >> "$WORK/links"
     fi
-    ticks=$(grep -oE '`[^`]+`' "$AGENTS_FILE" || true)
+    ticks=$(grep -oE '`[^`]+`' "$WORK/own" || true)
     if [ -n "$ticks" ]; then
         printf '%s\n' "$ticks" | sed -E 's/^`//; s/`$//' >> "$WORK/ticks"
     fi

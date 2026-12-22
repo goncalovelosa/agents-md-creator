@@ -527,6 +527,21 @@ else
     ok "package.json script was not treated as a missing binary"
 fi
 
+# A tool writes the lines between BEGIN: and END: comments, and their paths can be relative to that tool's package.
+mkdir -p "$TMP/managed/docs"
+managed_head='# Demo\n\n## Dev Setup\nInstall.\n\n## Build\nBuild.\n\n## Code Style\nStyle.\n\n## Testing\nTest.\n\n'
+printf "$managed_head"'<!-- BEGIN:tool-rules -->\nRead `docs/tool.md`.\n<!-- END:tool-rules -->\n' > "$TMP/managed/AGENTS.md"
+run_cmd "$AUDIT" "$TMP/managed/AGENTS.md"
+if printf '%s' "$CMD_OUT" | grep -q "Missing path"; then
+    fail "a path inside a managed block is not reported" "$CMD_OUT"
+else
+    ok "a path inside a managed block is not reported"
+fi
+printf "$managed_head"'<!-- BEGIN:tool-rules -->\nText.\n<!-- END:tool-rules -->\nRead `docs/ours.md`.\n' > "$TMP/managed/AGENTS.md"
+assert_warn "a path after a managed block" "docs/ours.md" "$AUDIT" "$TMP/managed/AGENTS.md"
+printf "$managed_head"'<!-- BEGIN:tool-rules -->\nRead `docs/open.md`.\n' > "$TMP/managed/AGENTS.md"
+assert_warn "a path in a block that never ends" "docs/open.md" "$AUDIT" "$TMP/managed/AGENTS.md"
+
 # creation helpers still run
 SMOKE=$(mktemp -d "$TMP/smoke.XXXX")
 run_cmd "$ROOT/scripts/gather-context.sh" "$SMOKE"
@@ -534,6 +549,25 @@ if [ "$CMD_CODE" -ne 0 ]; then
     fail "gather-context.sh" "$CMD_OUT"
 else
     ok "gather-context.sh"
+fi
+mkdir -p "$SMOKE/mono/apps/web" "$SMOKE/mono/packages/db"
+printf 'packages:\n  - "apps/*"\n' > "$SMOKE/mono/pnpm-workspace.yaml"
+printf '{ "scripts": { "lint": "oxlint" } }\n' > "$SMOKE/mono/package.json"
+printf '{ "name": "@demo/web" }\n' > "$SMOKE/mono/apps/web/package.json"
+printf '{ "name": "@demo/db" }\n' > "$SMOKE/mono/packages/db/package.json"
+run_cmd "$ROOT/scripts/gather-context.sh" "$SMOKE/mono"
+for want in "@demo/web (apps/web)" "@demo/db (packages/db)" "lint: oxlint"; do
+    if [ "$CMD_CODE" -ne 0 ] || ! printf '%s' "$CMD_OUT" | grep -F -q -- "$want"; then
+        fail "gather-context.sh lists '$want' in a monorepo" "$CMD_OUT"
+    else
+        ok "gather-context.sh lists '$want' in a monorepo"
+    fi
+done
+run_cmd "$ROOT/scripts/gather-context.sh" "$SMOKE/nowhere"
+if [ "$CMD_CODE" -ne 1 ] || printf '%s' "$CMD_OUT" | grep -q "command not found"; then
+    fail "gather-context.sh on a missing directory" "$CMD_OUT"
+else
+    ok "gather-context.sh on a missing directory"
 fi
 run_cmd "$ROOT/scripts/interview.sh" --non-interactive --project "$SMOKE" --output "$SMOKE/ctx.json"
 if [ "$CMD_CODE" -ne 0 ] || [ ! -f "$SMOKE/ctx.json" ]; then
